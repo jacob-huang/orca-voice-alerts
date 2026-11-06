@@ -132,20 +132,26 @@ orca plugin logs local.voice-alerts | grep -E 'say:|failed' | tail -5
 
 Passing means all of these:
 
-1. The log shows `say: Agent in <workspace> needs input` or `say: An agent needs input`.
+1. The log shows a `say:` line ending in `needs input.`, such as `say: 2:41 PM. Agent in webapps needs input.` The fake event has no agent behind it, so no type, title or What is expected.
 2. The log has no `Piper failed` or `speech failed` line.
 3. The status bar shows **Voice on**.
 4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
 
 ## Using it
 
+Every alert uses one format, with empty parts dropped: **{When}. {Who}, in {Where}, {How}: {What}.**
+
 | Event | Spoken |
 |---|---|
-| Agent blocked or waiting | "Agent in webapps needs input" |
-| Agent finished | "Agent in webapps finished" |
-| Agent failed | "Agent in webapps failed" |
+| Finished | "2:41 PM. Claude agent, CEO brief, in orca, finished: Drafted the three-page brief." |
+| Asked a question | "2:41 PM. Codex agent, worker 1018e, in orca, needs input: Which database should I use?" |
+| Waiting on a tool | "2:41 PM. Claude agent, CEO brief, in orca, needs approval: to use Bash." |
+| Failed | "2:41 PM. Pi agent, in webapps, failed: Tests could not start." |
+| Nothing else known | "2:41 PM. Agent in orca finished." |
 
-It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert on or off and sets the speech rate. Replies are typed, or spoken through Orca's voice dictation.
+It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the speech rate. Replies are typed, or spoken through Orca's voice dictation.
+
+**Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 
 To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin dev reload . --json`.
 
@@ -157,6 +163,7 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin d
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
 | No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Or the same `paneKey` was reused. Wait 8 seconds, change `probe:1`, and fire again. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
+| Alerts never include the agent type or What | The plugin cannot read Orca's status file, whose format is undocumented. The log says `no fresh details`. Check `~/.config/orca/agent-hooks/last-status.json` exists; on macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/last-status.json`, which is untested. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |

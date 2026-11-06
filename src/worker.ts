@@ -1,11 +1,20 @@
 // Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
 import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
+import { readDetails as readStatusFile, type AgentDetails } from './details'
+import { createDescriber } from './describe'
 import { createSpeaker, runnersFor, withFallback, type SpeechRunner } from './speaker'
+
+type StartOptions = {
+  readDetails?: (paneKey: string) => Promise<AgentDetails | null>
+  graceMs?: number
+  settleMs?: number
+  retryMs?: number
+}
 
 const STATUS_ITEM = 'status'
 
-export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
+export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartOptions = {}) {
   const readSettings = async () => (await orca.host.call('settings.get')).settings
 
   const showMuted = (muted: boolean) =>
@@ -31,6 +40,29 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
     }
   })
 
+  const workspaceName = async (workspaceId: string | null) => {
+    if (!workspaceId) return null
+    // Some live workspaces are missing from the list, and a failed lookup should not cost the name.
+    const listed = await orca.host.call('workspace.list', {}).catch(() => null)
+    return listed?.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? nameFromId(workspaceId)
+  }
+
+  const describer = createDescriber({
+    readDetails: options.readDetails ?? ((paneKey) => readStatusFile(paneKey)),
+    workspaceName,
+    retryMs: options.retryMs,
+    log: (message) => orca.log(message),
+    settings: async () => {
+      const settings = await readSettings()
+      return {
+        time: settings.speakTime !== false,
+        agentType: settings.speakAgentType !== false,
+        title: settings.speakTitle !== false,
+        what: settings.speakWhat !== false
+      }
+    }
+  })
+
   const alerts = createAlerts({
     say: (text) => {
       orca.log(`say: ${text}`)
@@ -40,17 +72,15 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
       const settings = await readSettings()
       return settings.muted !== true && settings[kind] !== false
     },
-    workspaceName: async (workspaceId) => {
-      if (!workspaceId) return null
-      // Asked each time so a renamed or new workspace is right; alerts are rare.
-      // Some live workspaces are missing from the list, and a failed lookup should not cost the name.
-      const listed = await orca.host.call('workspace.list', {}).catch(() => null)
-      return listed?.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? nameFromId(workspaceId)
-    }
+    describe: (kind, event) => describer.describe(kind, event),
+    graceMs: options.graceMs,
+    settleMs: options.settleMs
   })
 
   orca.events.on('agent.status.changed', (event) => {
     orca.log(`status ${event.paneKey} ${event.state} main=${event.mainAgent?.state ?? '-'} outcome=${event.mainAgent?.outcome ?? '-'} ws=${event.workspaceId ?? 'null'} title=${event.title ?? '-'}`)
+    // nameFromId only, so noting a title never costs a host call per event.
+    describer.note(event as AgentStatusEvent, event.workspaceId ? nameFromId(event.workspaceId) : null)
     alerts.handle(event as AgentStatusEvent, (error) => orca.log(`alert failed: ${String(error)}`))
   })
 

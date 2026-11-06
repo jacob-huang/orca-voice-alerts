@@ -4,15 +4,27 @@
   "name": "Voice Alerts",
   "version": "0.1.0",
   "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
-  "engines": { "orca": ">=1.4.248" },
+  "engines": {
+    "orca": ">=1.4.248"
+  },
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
-    "events": [{ "on": "agent.status.changed" }],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
     "commands": [
-      { "id": "voice-alerts.toggle-mute", "title": "Voice Alerts: Mute or unmute" },
-      { "id": "voice-alerts.test", "title": "Voice Alerts: Say a test phrase" }
+      {
+        "id": "voice-alerts.toggle-mute",
+        "title": "Voice Alerts: Mute or unmute"
+      },
+      {
+        "id": "voice-alerts.test",
+        "title": "Voice Alerts: Say a test phrase"
+      }
     ],
     "statusBarItems": [
       {
@@ -24,16 +36,79 @@
       }
     ],
     "settings": [
-      { "key": "muted", "title": "Muted", "description": "Stay silent. The status bar item changes this too.", "type": "boolean", "default": false },
-      { "key": "needsInput", "title": "Announce when an agent needs input", "type": "boolean", "default": true },
-      { "key": "finished", "title": "Announce when an agent finishes", "type": "boolean", "default": true },
-      { "key": "failed", "title": "Announce when an agent fails", "type": "boolean", "default": true },
-      { "key": "rate", "title": "Speech rate", "description": "From -100 (slowest) to 100 (fastest).", "type": "integer", "default": 0, "minimum": -100, "maximum": 100 }
+      {
+        "key": "muted",
+        "title": "Muted",
+        "description": "Stay silent. The status bar item changes this too.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "needsInput",
+        "title": "Announce when an agent needs input",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "finished",
+        "title": "Announce when an agent finishes",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "failed",
+        "title": "Announce when an agent fails",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "speakTime",
+        "title": "Say the time",
+        "description": "Starts each alert with the time it happened.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "speakAgentType",
+        "title": "Say the agent type",
+        "description": "Claude, Codex or Pi.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "speakTitle",
+        "title": "Say the agent's title",
+        "description": "The task name shown on its terminal tab.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "speakWhat",
+        "title": "Say what happened",
+        "description": "Reads part of the agent's message or question aloud, so anyone nearby hears it.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "rate",
+        "title": "Speech rate",
+        "description": "From -100 (slowest) to 100 (fastest).",
+        "type": "integer",
+        "default": 0,
+        "minimum": -100,
+        "maximum": 100
+      }
     ]
   },
   "capabilities": [
-    { "kind": "agent:read" },
-    { "kind": "workspace:read" },
-    { "kind": "settings:own" }
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "settings:own"
+    }
   ]
 }

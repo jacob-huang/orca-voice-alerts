@@ -15,7 +15,11 @@ function setup(options: { enabled?: boolean; graceMs?: number; now?: () => numbe
   const alerts = createAlerts({
     say: (text) => said.push(text),
     enabled: () => options.enabled ?? true,
-    workspaceName: async () => (options.name === undefined ? 'webapps' : options.name),
+    describe: async (kind) => {
+      const name = options.name === undefined ? 'webapps' : options.name
+      const who = name ? `Agent in ${name}` : 'An agent'
+      return `${who} ${kind === 'needsInput' ? 'needs input' : kind}`
+    },
     graceMs: options.graceMs ?? 0,
     settleMs: SETTLE,
     now: options.now
@@ -130,4 +134,13 @@ test('a workspace id names its folder', () => {
   assert.equal(nameFromId('abc::/home/me/Documents/orca'), 'orca')
   assert.equal(nameFromId('abc::/home/me/project/'), 'project')
   assert.equal(nameFromId('no-path'), null)
+})
+
+test('an alert described as null stays silent', async () => {
+  const said: string[] = []
+  const alerts = createAlerts({ say: (t) => said.push(t), enabled: () => true, describe: async () => null, graceMs: 0, settleMs: SETTLE })
+  alerts.handle(ev('working'))
+  alerts.handle(ev('done'))
+  await wait()
+  assert.deepEqual(said, [])
 })

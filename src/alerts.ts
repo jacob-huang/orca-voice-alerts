@@ -5,6 +5,8 @@ export type AgentStatusEvent = {
   workspaceId: string | null
   paneKey: string
   state: AgentState
+  title?: string
+  receivedAt?: number
   mainAgent?: { state: AgentState; outcome?: string }
 }
 
@@ -14,7 +16,8 @@ type Phase = 'working' | 'silent' | AlertKind
 export type AlertsDeps = {
   /** False when the setting for this kind is off, or everything is muted. */
   enabled: (kind: AlertKind) => boolean | Promise<boolean>
-  workspaceName: (workspaceId: string | null) => string | null | Promise<string | null>
+  /** The sentence for this alert, or null to stay silent. */
+  describe: (kind: AlertKind, event: AgentStatusEvent) => Promise<string | null>
   say: (text: string) => void
   now?: () => number
   /** Events this soon after start only record state: restored agents replay their status. */
@@ -41,12 +44,6 @@ export function nameFromId(workspaceId: string): string | null {
   return path?.split('/').filter(Boolean).at(-1) ?? null
 }
 
-export function phrase(kind: AlertKind, workspace: string | null): string {
-  const who = workspace ? `Agent in ${workspace}` : 'An agent'
-  if (kind === 'needsInput') return `${who} needs input`
-  return kind === 'failed' ? `${who} failed` : `${who} finished`
-}
-
 export function createAlerts(deps: AlertsDeps) {
   const now = deps.now ?? Date.now
   const graceMs = deps.graceMs ?? 5000
@@ -57,9 +54,8 @@ export function createAlerts(deps: AlertsDeps) {
 
   const announce = async (kind: AlertKind, event: AgentStatusEvent) => {
     if (!(await deps.enabled(kind))) return
-    // A failed lookup should cost the name, not the alert.
-    const name = await Promise.resolve(deps.workspaceName(event.workspaceId)).catch(() => null)
-    deps.say(phrase(kind, name))
+    const text = await deps.describe(kind, event)
+    if (text) deps.say(text)
   }
 
   return {
