@@ -10,7 +10,8 @@ export type SpeechRunner = {
   cancelAll: () => void
 }
 
-const SPEAK_TIMEOUT_MS = 30_000
+// Only guards against a hung process: nothing cuts a long message short, and mute stops one at any time.
+const SPEAK_TIMEOUT_MS = 5 * 60_000
 
 // Orca starts workers with a reduced environment. Without XDG_RUNTIME_DIR, spd-say starts its own
 // speech-dispatcher that cannot reach the audio server, and then waits on it forever.

@@ -51,9 +51,9 @@ test('the first sentence that says something', () => {
   assert.equal(firstSentence(undefined), null)
 })
 
-test('long messages are cut without a dangling word', () => {
-  const said = firstSentence('one two three four five six seven eight nine ten eleven twelve thirteen fourteen in the rest of it')!
-  assert.equal(said, 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen')
+test('long sentences are read in full', () => {
+  const long = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ')
+  assert.equal(firstSentence(`${long}. Next sentence here.`), `${long}.`)
 })
 
 test('paths, links and code are made speakable; likely secrets are not read at all', () => {
@@ -70,11 +70,11 @@ test('the time reads like a clock', () => {
   assert.match(clockTime(new Date(2026, 10, 6, 9, 5).getTime()), /^9:05\sAM$/)
 })
 
-test('questions get the same safeguards as messages, with more room', () => {
+test('questions get the same safeguards as messages', () => {
   assert.equal(speakableQuestion('Which **database** should I use?'), 'Which database should I use?')
   assert.equal(speakableQuestion('Should I edit /home/alex/project/src/speaker.ts now?'), 'Should I edit speaker.ts now?')
   assert.equal(speakableQuestion('Use key zz_fake_abcdefghijklmnopqrstuvwxyz123456 here?'), null)
   assert.equal(speakableQuestion(undefined), null)
-  const long = Array.from({ length: 40 }, (_, i) => `w${i}`).join(' ')
-  assert.equal(speakableQuestion(long)!.split(' ').length, 30)
+  const long = Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ')
+  assert.equal(speakableQuestion(long), long)
 })

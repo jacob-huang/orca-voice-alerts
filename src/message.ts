@@ -5,8 +5,6 @@ const AGENT_LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex',
 const NOT_A_NAME = new Set(['claude', 'claude code', 'codex', 'pi', 'π', 'orca', 'agent', 'terminal', 'bash', 'zsh', 'shell'])
 const DANGLING = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with'])
 const MAX_TITLE_WORDS = 6
-const MAX_WHAT_WORDS = 15
-const MAX_QUESTION_WORDS = 30
 
 export function agentLabel(agentType: string | undefined): string | null {
   if (!agentType) return null
@@ -53,14 +51,6 @@ function speakable(value: string): string {
     .trim()
 }
 
-function capWords(sentence: string, max = MAX_WHAT_WORDS): string {
-  const words = sentence.split(' ')
-  if (words.length <= max) return sentence
-  const kept = words.slice(0, max)
-  while (kept.length > 1 && DANGLING.has(kept.at(-1)!.toLowerCase().replace(/\W+$/, ''))) kept.pop()
-  return kept.join(' ').replace(/[,;:.-]+$/, '')
-}
-
 /** The first sentence that says something, or null. Lead-ins such as "Here's what I found:" do not. */
 export function firstSentence(message: string | undefined): string | null {
   if (!message || looksSecret(message.replace(/https?:\/\/\S+/g, ''))) return null
@@ -69,16 +59,15 @@ export function firstSentence(message: string | undefined): string | null {
     for (const sentence of speakable(line).split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/)) {
       const trimmed = sentence.replace(/^[-–•\d.)\s]+/, '').trim()
       if (trimmed.split(' ').length < 3 || trimmed.endsWith(':')) continue
-      return capWords(trimmed)
+      return trimmed
     }
   }
   return null
 }
 
-/** A question gets more room than a summary, because cutting it can lose what is being asked. */
 export function speakableQuestion(question: string | undefined): string | null {
   if (!question || looksSecret(question.replace(/https?:\/\/\S+/g, ''))) return null
-  return capWords(speakable(question), MAX_QUESTION_WORDS) || null
+  return speakable(question) || null
 }
 
 export function clockTime(at: number): string {
