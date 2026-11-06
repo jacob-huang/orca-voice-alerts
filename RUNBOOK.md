@@ -6,28 +6,46 @@ Stop and tell the person if a step fails in a way not covered under Troubleshoot
 
 ## 1. Check this machine qualifies
 
-The plugin needs **Linux with PipeWire**. On macOS or Windows, stop here and say so: it plays audio with `pw-play` and falls back to `spd-say`, and neither is normally there.
+The plugin needs **Linux with PipeWire** or **macOS**. On anything else, stop and say so.
+
+**macOS support has not been run on a real Mac.** Tell the person that before starting. If this is a Mac, report anything that differs from this runbook when you finish.
 
 Use `orca` inside an Orca terminal. Elsewhere on Linux use `orca-ide`, because bare `orca` is usually the GNOME screen reader, and starting it talks over the desktop. Below, `orca` means whichever applies.
 
 ```sh
-uname -s                   # Linux
+uname -s                   # Linux or Darwin
 orca --version             # 1.4.248 or newer
 orca status
-command -v pw-play python3 git gh
+command -v python3 git gh
 python3 -m venv --help >/dev/null && echo venv ok
+```
+
+Then, on Linux only:
+
+```sh
+command -v pw-play         # required
 command -v spd-say         # backup voice, optional but recommended
 ```
 
+On macOS, `afplay` and `say` come with the system. Check them with `ls /usr/bin/afplay /usr/bin/say`.
+
 ## 2. Install anything missing
 
-Ask the person before installing system packages. On Ubuntu or Debian:
+Ask the person before installing system packages.
+
+Ubuntu or Debian:
 
 ```sh
 sudo -A apt install pipewire-bin python3-venv speech-dispatcher speech-dispatcher-espeak-ng
 ```
 
 Without `spd-say`, alerts still work but nothing speaks if Piper fails.
+
+macOS, with [Homebrew](https://brew.sh):
+
+```sh
+brew install python gh
+```
 
 ## 3. Get the plugin
 
@@ -59,7 +77,8 @@ Check it directly, which should be audible:
 ```sh
 echo "Piper is working." | ~/.local/share/piper/venv/bin/piper \
   --model ~/.local/share/piper/voices/en_US-ryan-high.onnx --output_file /tmp/voice-alerts-check.wav
-pw-play /tmp/voice-alerts-check.wav; rm -f /tmp/voice-alerts-check.wav
+if [ "$(uname -s)" = Darwin ]; then afplay /tmp/voice-alerts-check.wav; else pw-play /tmp/voice-alerts-check.wav; fi
+rm -f /tmp/voice-alerts-check.wav
 ```
 
 ## 5. Test and load the plugin
@@ -99,7 +118,7 @@ except Exception:
 ")
 for s in working blocked; do
   orca plugin dev emit . agent.status.changed \
-    --data "{\"workspaceId\":$WS,\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s%3N)}" --json
+    --data "{\"workspaceId\":$WS,\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s)000}" --json
 done
 ```
 
@@ -134,11 +153,11 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin d
 
 | Symptom | Cause and fix |
 |---|---|
-| Log has `Piper failed, using spd-say` and the voice sounds robotic | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
-| Status bar shows **Voice failed** | Piper and `spd-say` both failed. Run step 4's check by hand. Mute and unmute to clear it. |
+| Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
+| Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
 | No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Or the same `paneKey` was reused. Wait 8 seconds, change `probe:1`, and fire again. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
-| `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status`. |
+| `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |
 | Worker's `spd-say` hangs until a 30 second timeout | Orca starts workers with a reduced environment. `speechEnv()` in `src/speaker.ts` already sets `XDG_RUNTIME_DIR`; check it is still there. |

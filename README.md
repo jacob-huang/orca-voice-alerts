@@ -2,7 +2,9 @@
 
 An Orca plugin that says when an agent needs you: "Agent in webapps needs input", "... finished", "... failed". It only announces, and stays quiet when you stop an agent yourself. Reply with Orca's voice dictation.
 
-Linux only. Speaks with [Piper](https://github.com/OHF-voice/piper1-gpl) and `pw-play`, falling back to `spd-say` (speech-dispatcher) if Piper fails. Nothing leaves the machine.
+Linux and macOS. Speaks with [Piper](https://github.com/OHF-voice/piper1-gpl), played through `pw-play` on Linux and `afplay` on macOS. If Piper fails it falls back to the system voice: `spd-say` on Linux, `say` on macOS. Nothing leaves the machine.
+
+macOS support has only been tested with stand-ins for its commands, not on a real Mac.
 
 To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md).
 

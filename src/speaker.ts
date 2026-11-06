@@ -16,10 +16,8 @@ const SPEAK_TIMEOUT_MS = 30_000
 // speech-dispatcher that cannot reach the audio server, and then waits on it forever.
 function speechEnv(): NodeJS.ProcessEnv {
   const uid = process.getuid?.()
-  return {
-    ...process.env,
-    ...(process.env.XDG_RUNTIME_DIR || uid === undefined ? {} : { XDG_RUNTIME_DIR: `/run/user/${uid}` })
-  }
+  const needsRuntimeDir = process.platform === 'linux' && !process.env.XDG_RUNTIME_DIR && uid !== undefined
+  return { ...process.env, ...(needsRuntimeDir ? { XDG_RUNTIME_DIR: `/run/user/${uid}` } : {}) }
 }
 
 export const spdSay: SpeechRunner = {
@@ -48,35 +46,59 @@ export function lengthScale(rate: number): number {
   return Math.round((1 - rate / 200) * 100) / 100
 }
 
-export const piper: SpeechRunner = {
-  speak(text, rate, done) {
-    const wav = join(tmpdir(), `voice-alerts-${randomUUID()}.wav`)
-    let child: ChildProcess | null = null
-    let cancelled = false
-    const finish = (error: Error | null) => {
-      rmSync(wav, { force: true })
-      done(error)
-    }
-    child = execFile(
-      PIPER_BIN,
-      ['--model', PIPER_MODEL, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
-      { timeout: SPEAK_TIMEOUT_MS },
-      (error) => {
-        if (error || cancelled) return finish(error)
-        child = execFile('pw-play', [wav], { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() }, finish)
+export function createPiper(player: string, bin = PIPER_BIN, model = PIPER_MODEL): SpeechRunner {
+  return {
+    speak(text, rate, done) {
+      const wav = join(tmpdir(), `voice-alerts-${randomUUID()}.wav`)
+      let child: ChildProcess | null = null
+      let cancelled = false
+      const finish = (error: Error | null) => {
+        rmSync(wav, { force: true })
+        done(error)
       }
-    )
-    // Reading from stdin keeps workspace names away from the argument list.
-    child.stdin?.on('error', () => {})
-    child.stdin?.end(text)
-    return {
-      cancel() {
-        cancelled = true
-        child?.kill()
+      child = execFile(
+        bin,
+        ['--model', model, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
+        { timeout: SPEAK_TIMEOUT_MS },
+        (error) => {
+          if (error || cancelled) return finish(error)
+          child = execFile(player, [wav], { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() }, finish)
+        }
+      )
+      // Reading from stdin keeps workspace names away from the argument list.
+      child.stdin?.on('error', () => {})
+      child.stdin?.end(text)
+      return {
+        cancel() {
+          cancelled = true
+          child?.kill()
+        }
       }
-    }
-  },
-  cancelAll() {}
+    },
+    cancelAll() {}
+  }
+}
+
+/** Maps the -100..100 rate setting to words per minute for macOS say, around its usual 175. */
+export function wordsPerMinute(rate: number): number {
+  return Math.round(175 * (1 + rate / 200))
+}
+
+export function createMacSay(bin = '/usr/bin/say'): SpeechRunner {
+  return {
+    speak(text, rate, done) {
+      // Every phrase starts with a word, so a name cannot become a flag. Killing say stops its audio.
+      const child = execFile(bin, ['-r', String(wordsPerMinute(rate)), text], { timeout: SPEAK_TIMEOUT_MS }, (error) => done(error))
+      return { cancel: () => child.kill() }
+    },
+    cancelAll() {}
+  }
+}
+
+/** Absolute macOS paths, because Orca starts workers with a reduced environment. */
+export function runnersFor(platform: NodeJS.Platform): { player: string; primary: SpeechRunner; backup: SpeechRunner } {
+  const player = platform === 'darwin' ? '/usr/bin/afplay' : 'pw-play'
+  return { player, primary: createPiper(player), backup: platform === 'darwin' ? createMacSay() : spdSay }
 }
 
 /** Tries the preferred voice, then the backup, so a broken voice cannot silence an alert. */

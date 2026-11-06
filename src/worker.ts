@@ -1,7 +1,7 @@
 // Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
 import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
-import { createSpeaker, piper, spdSay, withFallback, type SpeechRunner } from './speaker'
+import { createSpeaker, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 const STATUS_ITEM = 'status'
 
@@ -26,7 +26,7 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
       if (reportedFailure) return
       reportedFailure = true
       void orca.host
-        .call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: `spd-say: ${error.message}` })
+        .call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: error.message })
         .catch(() => {})
     }
   })
@@ -82,9 +82,10 @@ let stop: (() => void) | undefined
 
 export default function activate(orca: OrcaWorkerApi): void {
   let warned = false
-  const runner = withFallback(piper, spdSay, (error) => {
+  const { primary, backup } = runnersFor(process.platform)
+  const runner = withFallback(primary, backup, (error) => {
     // Every time would flood the log if Piper is simply not installed.
-    if (!warned) orca.log(`Piper failed, using spd-say: ${error.message}`)
+    if (!warned) orca.log(`Piper failed, using the system voice: ${error.message}`)
     warned = true
   })
   stop = start(orca, runner)
