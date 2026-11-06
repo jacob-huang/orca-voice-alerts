@@ -89,14 +89,21 @@ orca plugin dev load . --approve <fingerprint> --json
 Wait 6 seconds after loading, because alerts stay quiet for the first 5. Then fire a fake agent going from working to blocked:
 
 ```sh
-WS=$(orca worktree current --json | python3 -c "import sys,json;r=json.load(sys.stdin)['result'];print((r.get('worktree') or r)['id'])")
+WS=$(orca worktree current --json 2>/dev/null | python3 -c "
+import sys, json
+try:
+    r = json.load(sys.stdin)['result']
+    print(json.dumps((r.get('worktree') or r)['id']))
+except Exception:
+    print('null')
+")
 for s in working blocked; do
   orca plugin dev emit . agent.status.changed \
-    --data "{\"workspaceId\":\"$WS\",\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s%3N)}" --json
+    --data "{\"workspaceId\":$WS,\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s%3N)}" --json
 done
 ```
 
-If that shell is not in an Orca workspace, use `"workspaceId":null`, and it says "An agent" instead of naming one.
+Outside an Orca workspace `WS` is `null`, and it says "An agent" instead of naming a workspace. That still passes.
 
 After about 4 seconds:
 
@@ -106,7 +113,7 @@ orca plugin logs local.voice-alerts | grep -E 'say:|failed' | tail -5
 
 Passing means all of these:
 
-1. The log shows `say: Agent in <workspace> needs input`.
+1. The log shows `say: Agent in <workspace> needs input` or `say: An agent needs input`.
 2. The log has no `Piper failed` or `speech failed` line.
 3. The status bar shows **Voice on**.
 4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
