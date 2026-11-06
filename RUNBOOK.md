@@ -1,0 +1,143 @@
+# Runbook: install Voice Alerts on another machine
+
+For an Orca Claude Code agent. Installs the plugin and its Piper voice on this machine, then checks that it speaks. Takes a few minutes; downloads about 300 MB. No root is needed unless step 2 finds missing packages.
+
+Stop and tell the person if a step fails in a way not covered under Troubleshooting. Do not work around it.
+
+## 1. Check this machine qualifies
+
+The plugin needs **Linux with PipeWire**. On macOS or Windows, stop here and say so: it plays audio with `pw-play` and falls back to `spd-say`, and neither is normally there.
+
+Use `orca` inside an Orca terminal. Elsewhere on Linux use `orca-ide`, because bare `orca` is usually the GNOME screen reader, and starting it talks over the desktop. Below, `orca` means whichever applies.
+
+```sh
+uname -s                   # Linux
+orca --version             # 1.4.248 or newer
+orca status
+command -v pw-play python3 git gh
+python3 -m venv --help >/dev/null && echo venv ok
+command -v spd-say         # backup voice, optional but recommended
+```
+
+## 2. Install anything missing
+
+Ask the person before installing system packages. On Ubuntu or Debian:
+
+```sh
+sudo -A apt install pipewire-bin python3-venv speech-dispatcher speech-dispatcher-espeak-ng
+```
+
+Without `spd-say`, alerts still work but nothing speaks if Piper fails.
+
+## 3. Get the plugin
+
+The repository is private, so `gh` must be logged in to an account with access (`gh auth status`).
+
+```sh
+mkdir -p ~/Documents/webapps
+gh repo clone jacob-huang/orca-voice-alerts ~/Documents/webapps/orca-voice-alerts
+cd ~/Documents/webapps/orca-voice-alerts
+```
+
+Any folder works. Orca loads the plugin from it, so leave it in place afterwards.
+
+## 4. Install Piper and the voices
+
+The plugin looks in exactly these paths. Ryan is the voice it uses. Lessac and Amy are alternatives; leave them out to save 122 MB.
+
+```sh
+python3 -m venv ~/.local/share/piper/venv
+~/.local/share/piper/venv/bin/pip install piper-tts
+mkdir -p ~/.local/share/piper/voices
+cd ~/.local/share/piper/voices
+~/.local/share/piper/venv/bin/python -m piper.download_voices en_US-ryan-high en_US-lessac-medium en_US-amy-medium
+cd -
+```
+
+Check it directly, which should be audible:
+
+```sh
+echo "Piper is working." | ~/.local/share/piper/venv/bin/piper \
+  --model ~/.local/share/piper/voices/en_US-ryan-high.onnx --output_file /tmp/voice-alerts-check.wav
+pw-play /tmp/voice-alerts-check.wav; rm -f /tmp/voice-alerts-check.wav
+```
+
+## 5. Test and load the plugin
+
+```sh
+orca plugin validate . --json
+orca plugin test .            # expect every test to pass
+orca plugin dev load . --json
+```
+
+Loading stops with `approval_required` (exit 3), which is expected. It prints what the plugin may do and an `approvalFingerprint` for this machine:
+
+- runs its own code as a Node process under the person's account
+- reads agent status, and workspace names and terminals
+- reads and changes its own settings
+
+Show the person this list. If they asked for this install and accept it, run the command again with the fingerprint Orca printed, never one from anywhere else:
+
+```sh
+orca plugin dev load . --approve <fingerprint> --json
+```
+
+`plugin_system_disabled` means the person must click **Turn on plugins** in Settings → Plugins.
+
+## 6. Verify it speaks
+
+Wait 6 seconds after loading, because alerts stay quiet for the first 5. Then fire a fake agent going from working to blocked:
+
+```sh
+WS=$(orca worktree current --json | python3 -c "import sys,json;r=json.load(sys.stdin)['result'];print((r.get('worktree') or r)['id'])")
+for s in working blocked; do
+  orca plugin dev emit . agent.status.changed \
+    --data "{\"workspaceId\":\"$WS\",\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s%3N)}" --json
+done
+```
+
+If that shell is not in an Orca workspace, use `"workspaceId":null`, and it says "An agent" instead of naming one.
+
+After about 4 seconds:
+
+```sh
+orca plugin logs local.voice-alerts | grep -E 'say:|failed' | tail -5
+```
+
+Passing means all of these:
+
+1. The log shows `say: Agent in <workspace> needs input`.
+2. The log has no `Piper failed` or `speech failed` line.
+3. The status bar shows **Voice on**.
+4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
+
+## Using it
+
+| Event | Spoken |
+|---|---|
+| Agent blocked or waiting | "Agent in webapps needs input" |
+| Agent finished | "Agent in webapps finished" |
+| Agent failed | "Agent in webapps failed" |
+
+It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert on or off and sets the speech rate. Replies are typed, or spoken through Orca's voice dictation.
+
+To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin dev reload . --json`.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Log has `Piper failed, using spd-say` and the voice sounds robotic | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
+| Status bar shows **Voice failed** | Piper and `spd-say` both failed. Run step 4's check by hand. Mute and unmute to clear it. |
+| No `say:` line after the fake events | Fired within 5 seconds of loading, or the same `paneKey` was reused. Wait, change `probe:1`, and fire again. |
+| `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status`. |
+| `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
+| Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |
+| Worker's `spd-say` hangs until a 30 second timeout | Orca starts workers with a reduced environment. `speechEnv()` in `src/speaker.ts` already sets `XDG_RUNTIME_DIR`; check it is still there. |
+
+## Remove it
+
+```sh
+orca plugin dev unload local.voice-alerts --json
+rm -rf ~/.local/share/piper    # only if nothing else uses Piper
+```

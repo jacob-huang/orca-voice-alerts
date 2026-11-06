@@ -1,0 +1,94 @@
+// Orca transpiles this file when it loads: no build step.
+import type { OrcaWorkerApi } from 'orca/worker'
+import { createAlerts, type AlertKind, type AgentStatusEvent } from './alerts'
+import { createSpeaker, piper, spdSay, withFallback, type SpeechRunner } from './speaker'
+
+const STATUS_ITEM = 'status'
+
+export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
+  const readSettings = async () => (await orca.host.call('settings.get')).settings
+
+  const showMuted = (muted: boolean) =>
+    orca.host.call('statusBar.update', {
+      id: STATUS_ITEM,
+      text: muted ? 'Voice muted' : 'Voice on',
+      tone: muted ? 'warning' : 'neutral',
+      tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
+    })
+
+  let reportedFailure = false
+  const speaker = createSpeaker({
+    runner,
+    rate: async () => Number((await readSettings()).rate ?? 0),
+    onError: (error) => {
+      // Alerts someone relies on must not fail silently: say so once on screen, then only log.
+      orca.log(`speech failed: ${error.message}`)
+      if (reportedFailure) return
+      reportedFailure = true
+      void orca.host
+        .call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: `spd-say: ${error.message}` })
+        .catch(() => {})
+    }
+  })
+
+  const alerts = createAlerts({
+    say: (text) => {
+      orca.log(`say: ${text}`)
+      speaker.say(text)
+    },
+    enabled: async (kind: AlertKind) => {
+      const settings = await readSettings()
+      return settings.muted !== true && settings[kind] !== false
+    },
+    workspaceName: async (workspaceId) => {
+      if (!workspaceId) return null
+      // Asked each time so a renamed or new workspace is right; alerts are rare.
+      const { workspaces } = await orca.host.call('workspace.list', {})
+      return workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? null
+    }
+  })
+
+  orca.events.on('agent.status.changed', (event) => {
+    orca.log(`status ${event.paneKey} ${event.state} main=${event.mainAgent?.state ?? '-'} outcome=${event.mainAgent?.outcome ?? '-'}`)
+    alerts.handle(event as AgentStatusEvent, (error) => orca.log(`alert failed: ${String(error)}`))
+  })
+
+  orca.commands.register('voice-alerts.toggle-mute', async () => {
+    const muted = (await readSettings()).muted !== true
+    await orca.host.call('settings.set', { key: 'muted', value: muted })
+    if (muted) speaker.stop()
+    reportedFailure = false
+    await showMuted(muted)
+    return muted ? 'Voice alerts muted' : 'Voice alerts on'
+  })
+
+  orca.commands.register('voice-alerts.test', () => {
+    speaker.say('Voice alerts are working')
+    return 'Saying a test phrase'
+  })
+
+  void readSettings()
+    .then((settings) => showMuted(settings.muted === true))
+    .catch((error) => orca.log(`could not read settings: ${String(error)}`))
+
+  return () => {
+    alerts.dispose()
+    speaker.stop()
+  }
+}
+
+let stop: (() => void) | undefined
+
+export default function activate(orca: OrcaWorkerApi): void {
+  let warned = false
+  const runner = withFallback(piper, spdSay, (error) => {
+    // Every time would flood the log if Piper is simply not installed.
+    if (!warned) orca.log(`Piper failed, using spd-say: ${error.message}`)
+    warned = true
+  })
+  stop = start(orca, runner)
+}
+
+export function deactivate(): void {
+  stop?.()
+}

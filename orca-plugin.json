@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 2,
+  "id": "voice-alerts",
+  "name": "Voice Alerts",
+  "version": "0.1.0",
+  "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or speech-dispatcher.",
+  "engines": { "orca": ">=1.4.248" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "events": [{ "on": "agent.status.changed" }],
+    "commands": [
+      { "id": "voice-alerts.toggle-mute", "title": "Voice Alerts: Mute or unmute" },
+      { "id": "voice-alerts.test", "title": "Voice Alerts: Say a test phrase" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "status",
+        "icon": "bell",
+        "text": "Voice on",
+        "tooltip": "Voice Alerts: press to mute and stop speaking",
+        "command": "voice-alerts.toggle-mute"
+      }
+    ],
+    "settings": [
+      { "key": "muted", "title": "Muted", "description": "Stay silent. The status bar item changes this too.", "type": "boolean", "default": false },
+      { "key": "needsInput", "title": "Announce when an agent needs input", "type": "boolean", "default": true },
+      { "key": "finished", "title": "Announce when an agent finishes", "type": "boolean", "default": true },
+      { "key": "failed", "title": "Announce when an agent fails", "type": "boolean", "default": true },
+      { "key": "rate", "title": "Speech rate", "description": "From -100 (slowest) to 100 (fastest).", "type": "integer", "default": 0, "minimum": -100, "maximum": 100 }
+    ]
+  },
+  "capabilities": [
+    { "kind": "agent:read" },
+    { "kind": "workspace:read" },
+    { "kind": "settings:own" }
+  ]
+}

@@ -1,0 +1,159 @@
+// Speaks one phrase at a time: speech-dispatcher would otherwise let a new message cut off the last.
+import { execFile, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+export type SpeechRunner = {
+  speak: (text: string, rate: number, done: (error: Error | null) => void) => { cancel: () => void }
+  cancelAll: () => void
+}
+
+const SPEAK_TIMEOUT_MS = 30_000
+
+// Orca starts workers with a reduced environment. Without XDG_RUNTIME_DIR, spd-say starts its own
+// speech-dispatcher that cannot reach the audio server, and then waits on it forever.
+function speechEnv(): NodeJS.ProcessEnv {
+  const uid = process.getuid?.()
+  return {
+    ...process.env,
+    ...(process.env.XDG_RUNTIME_DIR || uid === undefined ? {} : { XDG_RUNTIME_DIR: `/run/user/${uid}` })
+  }
+}
+
+export const spdSay: SpeechRunner = {
+  speak(text, rate, done) {
+    // execFile runs no shell, and every phrase starts with a word, so a name cannot become a flag.
+    const child: ChildProcess = execFile(
+      'spd-say',
+      ['--wait', '--rate', String(rate), text],
+      { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() },
+      (error) => done(error)
+    )
+    return { cancel: () => child.kill() }
+  },
+  cancelAll() {
+    // Killing the client leaves queued audio playing; only this stops it.
+    execFile('spd-say', ['--cancel'], { env: speechEnv() }, () => {})
+  }
+}
+
+const PIPER_HOME = join(homedir(), '.local/share/piper')
+const PIPER_BIN = join(PIPER_HOME, 'venv/bin/piper')
+const PIPER_MODEL = join(PIPER_HOME, 'voices/en_US-ryan-high.onnx')
+
+/** Maps the -100..100 rate setting to Piper's length scale, where bigger is slower. */
+export function lengthScale(rate: number): number {
+  return Math.round((1 - rate / 200) * 100) / 100
+}
+
+export const piper: SpeechRunner = {
+  speak(text, rate, done) {
+    const wav = join(tmpdir(), `voice-alerts-${randomUUID()}.wav`)
+    let child: ChildProcess | null = null
+    let cancelled = false
+    const finish = (error: Error | null) => {
+      rmSync(wav, { force: true })
+      done(error)
+    }
+    child = execFile(
+      PIPER_BIN,
+      ['--model', PIPER_MODEL, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
+      { timeout: SPEAK_TIMEOUT_MS },
+      (error) => {
+        if (error || cancelled) return finish(error)
+        child = execFile('pw-play', [wav], { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() }, finish)
+      }
+    )
+    // Reading from stdin keeps workspace names away from the argument list.
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(text)
+    return {
+      cancel() {
+        cancelled = true
+        child?.kill()
+      }
+    }
+  },
+  cancelAll() {}
+}
+
+/** Tries the preferred voice, then the backup, so a broken voice cannot silence an alert. */
+export function withFallback(
+  primary: SpeechRunner,
+  backup: SpeechRunner,
+  onFallback: (error: Error) => void
+): SpeechRunner {
+  return {
+    speak(text, rate, done) {
+      let cancelled = false
+      let active: { cancel: () => void } | null = null
+      active = primary.speak(text, rate, (error) => {
+        if (!error || cancelled) return done(error)
+        onFallback(error)
+        active = backup.speak(text, rate, done)
+      })
+      return {
+        cancel() {
+          cancelled = true
+          active?.cancel()
+        }
+      }
+    },
+    cancelAll() {
+      primary.cancelAll()
+      backup.cancelAll()
+    }
+  }
+}
+
+export function createSpeaker(options: {
+  runner: SpeechRunner
+  rate: () => number | Promise<number>
+  onError: (error: Error) => void
+  maxQueued?: number
+}) {
+  const maxQueued = options.maxQueued ?? 4
+  const queue: string[] = []
+  let current: { cancel: () => void } | null = null
+  let starting = false
+  let generation = 0
+
+  const next = async () => {
+    if (current || starting) return
+    const text = queue.shift()
+    if (text === undefined) return
+    starting = true
+    const started = generation
+    const rate = await Promise.resolve(options.rate()).catch(() => 0)
+    starting = false
+    if (started !== generation) return void next()
+    let finished = false
+    const run = options.runner.speak(text, rate, (error) => {
+      finished = true
+      // A phrase stopped by stop() has no say in what the queue does next.
+      if (started !== generation) return
+      if (error) options.onError(error)
+      current = null
+      void next()
+    })
+    if (!finished) current = run
+  }
+
+  return {
+    say(text: string): void {
+      // Stale news is worse than missed news: when alerts pile up, keep the latest.
+      if (queue.length >= maxQueued) queue.shift()
+      queue.push(text)
+      void next()
+    },
+    stop(): void {
+      generation += 1
+      queue.length = 0
+      current?.cancel()
+      current = null
+      options.runner.cancelAll()
+    }
+  }
+}
