@@ -136,7 +136,8 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin d
 |---|---|
 | Log has `Piper failed, using spd-say` and the voice sounds robotic | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
 | Status bar shows **Voice failed** | Piper and `spd-say` both failed. Run step 4's check by hand. Mute and unmute to clear it. |
-| No `say:` line after the fake events | Fired within 5 seconds of loading, or the same `paneKey` was reused. Wait, change `probe:1`, and fire again. |
+| No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Or the same `paneKey` was reused. Wait 8 seconds, change `probe:1`, and fire again. |
+| Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status`. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |

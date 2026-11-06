@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { createAlerts, phaseOf, type AgentStatusEvent, type AgentState } from './alerts'
+import { createAlerts, nameFromId, phaseOf, type AgentStatusEvent, type AgentState } from './alerts'
 
 const SETTLE = 15
 const wait = (ms = SETTLE * 3) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -124,4 +124,10 @@ test('dispose cancels what is pending', async () => {
   alerts.dispose()
   await wait()
   assert.deepEqual(said, [])
+})
+
+test('a workspace id names its folder', () => {
+  assert.equal(nameFromId('abc::/home/me/Documents/orca'), 'orca')
+  assert.equal(nameFromId('abc::/home/me/project/'), 'project')
+  assert.equal(nameFromId('no-path'), null)
 })

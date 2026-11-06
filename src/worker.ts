@@ -1,6 +1,6 @@
 // Orca transpiles this file when it loads: no build step.
 import type { OrcaWorkerApi } from 'orca/worker'
-import { createAlerts, type AlertKind, type AgentStatusEvent } from './alerts'
+import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
 import { createSpeaker, piper, spdSay, withFallback, type SpeechRunner } from './speaker'
 
 const STATUS_ITEM = 'status'
@@ -43,13 +43,14 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner) {
     workspaceName: async (workspaceId) => {
       if (!workspaceId) return null
       // Asked each time so a renamed or new workspace is right; alerts are rare.
-      const { workspaces } = await orca.host.call('workspace.list', {})
-      return workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? null
+      // Some live workspaces are missing from the list, and a failed lookup should not cost the name.
+      const listed = await orca.host.call('workspace.list', {}).catch(() => null)
+      return listed?.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? nameFromId(workspaceId)
     }
   })
 
   orca.events.on('agent.status.changed', (event) => {
-    orca.log(`status ${event.paneKey} ${event.state} main=${event.mainAgent?.state ?? '-'} outcome=${event.mainAgent?.outcome ?? '-'}`)
+    orca.log(`status ${event.paneKey} ${event.state} main=${event.mainAgent?.state ?? '-'} outcome=${event.mainAgent?.outcome ?? '-'} ws=${event.workspaceId ?? 'null'} title=${event.title ?? '-'}`)
     alerts.handle(event as AgentStatusEvent, (error) => orca.log(`alert failed: ${String(error)}`))
   })
 

@@ -35,6 +35,12 @@ export function phaseOf(event: AgentStatusEvent): Phase {
   return 'finished'
 }
 
+/** Workspace ids end in the folder path ("<repo>::/home/me/project"), so the id alone can name it. */
+export function nameFromId(workspaceId: string): string | null {
+  const path = workspaceId.split('::')[1]
+  return path?.split('/').filter(Boolean).at(-1) ?? null
+}
+
 export function phrase(kind: AlertKind, workspace: string | null): string {
   const who = workspace ? `Agent in ${workspace}` : 'An agent'
   if (kind === 'needsInput') return `${who} needs input`
