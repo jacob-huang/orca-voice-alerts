@@ -123,7 +123,7 @@ Install by that name, not as `orca plugin install jacob-huang/orca-voice-alerts`
 
 ## 6. Verify it speaks
 
-Ask the person to run **Voice Alerts: Say a test phrase** from Orca's command palette. Then:
+Ask the person to run **Voice Alerts: Say a test phrase**: click outside the terminal, such as on the sidebar, press **Ctrl+K** on Linux, type `Voice Alerts` and pick it. Inside a terminal Ctrl+K clears the screen instead, and Ctrl+Shift+J switches to the chat view. If the shortcut does nothing, Settings → Keyboard Shortcuts shows the key for **Switch worktree**. Then:
 
 ```sh
 orca plugin logs jacob-huang.voice-alerts | grep -E 'say:|failed' | tail -5
@@ -239,6 +239,7 @@ On `FAIL`, alerts still play, but they leave out the agent type and What. Tell t
 |---|---|
 | Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
+| No `say:` line after the test phrase, right after removing the development copy | Seen once: real alerts spoke, but the command did not reach the installed copy until its worker restarted. Run `orca plugin restart jacob-huang.voice-alerts --json` and try again. |
 | No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |
 | A new release has not arrived | Orca waits 12 hours after it first sees a release, and checks every 6 hours. Run `orca plugin update jacob-huang.voice-alerts --json` to update now. If it stops with `approval_required`, the release asks for more access: show the person what it lists before approving. `git_auth_failed` means repeat step 3. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |

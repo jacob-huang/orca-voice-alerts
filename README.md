@@ -14,7 +14,7 @@ To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). O
 
 - **Mute:** the status bar item mutes and stops speech. Plugin shortcuts do not fire while a terminal has focus, so it has no shortcut.
 - **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, and the rate.
-- **Test:** run "Voice Alerts: Say a test phrase" from the command palette.
+- **Test:** run "Voice Alerts: Say a test phrase": with focus outside the terminal, press Ctrl+K on Linux and type "Voice Alerts". Settings → Keyboard Shortcuts shows the key for **Switch worktree** elsewhere.
 
 Limits:
 
