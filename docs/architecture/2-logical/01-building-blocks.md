@@ -1,0 +1,73 @@
+# Building blocks
+
+Level 2, logical system. For feature developers and maintainers. This page shows the logical parts of the plugin, and the rules that each part must keep.
+
+## Parts and connections
+
+```mermaid
+flowchart LR
+  orca[("Orca")]
+  store[("Status store")]
+
+  subgraph plugin["Voice Alerts worker"]
+    intake["Event intake"]
+    decider["Alert decider"]
+    lookup["Detail lookup"]
+    builder["Sentence builder"]
+    queue["Speech queue"]
+    voices["Voice backends<br/>primary and backup"]
+    controls["Controls<br/>mute, test phrase, status bar"]
+    settings["Settings"]
+  end
+
+  orca -->|"status events"| intake
+  intake -->|"pane, state, title"| decider
+  intake -->|"titles"| builder
+  decider -->|"alert kind, event"| builder
+  store -->|"details"| lookup
+  lookup -->|"details"| builder
+  builder -->|"workspace names"| orca
+  builder -->|"sentence"| queue
+  queue -->|"one phrase at a time"| voices
+  orca -->|"commands"| controls
+  controls -->|"stop"| queue
+  controls -->|"status bar text"| orca
+  settings -.->|"on or off, parts, rate"| decider
+  settings -.-> builder
+  settings -.-> queue
+  orca -.->|"setting values"| settings
+```
+
+Solid arrows carry data for one alert. Dotted arrows carry settings, which each part reads when it needs them.
+
+## Duties and rules
+
+| Part | Duty | Rules it must keep |
+|---|---|---|
+| Event intake | Receive each status event, log it, and pass it on. | Never make a host call for each event. Keep the title of each pane while the agent runs. |
+| Alert decider | Find the phase of each pane, and decide if an alert is due. | Speak only on a change of phase. Wait for the grace period and the settle delay. Let the main agent's state win. |
+| Detail lookup | Read the pane's details from Orca's status store. | Read only. Any fault costs the details, never the alert. Prefer the database to the JSON file. |
+| Sentence builder | Collect the sentence parts and make one sentence. | Use only fresh details for What. Never speak tool input. Drop each empty part. Stay silent if the person stopped the agent. |
+| Speech queue | Speak sentences one at a time, in order. | Keep at most 4 waiting. Drop the oldest when full. Stop at once on mute. |
+| Voice backends | Turn text into sound. | Start no shell. Try the primary voice first, then the backup voice. Do not use the backup voice after a stop. |
+| Controls | Mute and unmute, say a test phrase, and show the state in the status bar. | Show a failure once on screen, then only in the log. |
+| Settings | Give the current value of each setting. | Read values when needed, so changes apply without a restart. |
+
+## Where each part is in the code
+
+| Part | Module | Main function | Tests |
+|---|---|---|---|
+| Event intake | `src/worker.ts` | `start`, the `agent.status.changed` handler | `src/worker.test.ts` |
+| Alert decider | `src/alerts.ts` | `createAlerts`, `phaseOf` | `src/alerts.test.ts` |
+| Detail lookup | `src/details.ts`, `src/describe.ts` | `readDetails`, `isFresh` | `src/details.test.ts`, `src/describe.test.ts` |
+| Sentence builder | `src/describe.ts`, `src/message.ts` | `createDescriber`, `compose` | `src/describe.test.ts`, `src/message.test.ts` |
+| Speech queue | `src/speaker.ts` | `createSpeaker` | `src/speaker.test.ts` |
+| Voice backends | `src/speaker.ts` | `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor` | `src/speaker.test.ts`, `src/platform.test.ts` |
+| Controls | `src/worker.ts` | `voice-alerts.toggle-mute`, `voice-alerts.test` | `src/worker.test.ts` |
+| Settings | `orca-plugin.json`, `src/worker.ts` | `contributes.settings`, `readSettings` | `src/worker.test.ts` |
+
+The Alert decider, the Detail lookup logic and the Sentence builder hold no Orca code and no audio code. Thus tests can drive them with plain data. (code: alerts.ts)
+
+For each module in detail, see [Modules](../3-technical/01-modules.md).
+
+Next: [Data flow](02-data-flow.md)

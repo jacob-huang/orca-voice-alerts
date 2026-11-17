@@ -1,0 +1,73 @@
+# Failure and fallback
+
+Level 2, logical system. For maintainers. This page shows what the plugin does when a part fails, and what the person sees or hears.
+
+The rule for all chains: a failure costs as little as possible, and it is never silent. (code: worker.ts start)
+
+## Speech
+
+```mermaid
+flowchart TD
+  start["Speak a sentence"] --> piper{"Piper and the player work?"}
+  piper -->|Yes| ok1(["The person hears Piper"])
+  piper -->|No| stopped{"Did the person stop the speech?"}
+  stopped -->|Yes| quiet(["Silent, no fallback"])
+  stopped -->|No| backup{"Does the system voice work?"}
+  backup -->|Yes| ok2(["The person hears the system voice"])
+  backup -->|No| failed(["Status bar shows Voice failed"])
+```
+
+| Failure | The person gets | Log line |
+|---|---|---|
+| Piper, its voice model, or the player fails | The same sentence in the system voice | `Piper failed, using the system voice: <error>`, once only |
+| The system voice also fails | No sound, and **Voice failed** in the status bar | `speech failed: <error>` for each sentence |
+| A process does not end | The process stops after 5 minutes. If it was Piper or its player, the system voice speaks. | the error of the stopped process |
+
+The status bar shows **Voice failed** only once. Mute and unmute clear it. (code: worker.ts start toggle-mute) The next sentence in the queue still plays after a failure. (code: speaker.ts createSpeaker)
+
+## Details from the status store
+
+```mermaid
+flowchart TD
+  read["Read details for a pane"] --> db{"Does last-status.db exist?"}
+  db -->|Yes| dbread{"Can the plugin read it?"}
+  dbread -->|Yes| row{"Does the pane have a row?"}
+  row -->|Yes| entry["Use the database entry"]
+  row -->|No| none
+  dbread -->|No| json["Try last-status.json"]
+  db -->|No| json
+  json --> jsonok{"Can the plugin read the pane's entry?"}
+  jsonok -->|Yes| entry2["Use the JSON entry"]
+  jsonok -->|No| none["No details"]
+  entry --> fresh{"Fresh?"}
+  entry2 --> fresh
+  fresh -->|Yes| full(["Full sentence"])
+  fresh -->|"No, after 4 reads"| part(["Sentence without What"])
+  none --> part
+```
+
+| Failure | The person gets | Log line |
+|---|---|---|
+| The database cannot be read | Details from the JSON file if it exists. Otherwise a sentence without the agent type and What. | `could not read Orca's status database, so alerts leave out the agent type and What: <error>`, once only |
+| The details are not fresh | A sentence without What. The agent type stays if an older entry has it. | `no fresh details for <pane key>`, with `: file has <state>` when an older entry exists |
+| No store, or no entry for the pane | A sentence without the agent type and What | `no fresh details for <pane key>` |
+
+When the database exists, the plugin does not use an old JSON file. The database is then the current record. (code: details.ts readDetails)
+
+## Workspace name
+
+The Sentence builder asks Orca for the workspace list. If that fails, it uses the folder name from the [workspace id](../glossary.md#workspace-id). This also applies when the list does not have the workspace. Some live workspaces are missing from the list. (observed: Orca version not recorded; commit cfa6800, 2026-11-06)
+
+## Other failures
+
+| Failure | The person gets | Log line |
+|---|---|---|
+| Settings cannot be read at start | The status bar may show the wrong mute state | `could not read settings: <error>` |
+| Any other error while the plugin makes an alert | No alert for that event | `alert failed: <error>` |
+| The worker stopped during a Piper sentence | Nothing. At the next start, the worker removes the sound files that are left. | `removed <n> leftover speech file(s)` |
+
+The worker removes only its own sound files, and only those older than 11 minutes. A file of that age cannot still play. (code: speaker.ts removeStaleWavs STALE_WAV_MS)
+
+For each symptom and its fix, see [RUNBOOK.md, Troubleshooting](../../../RUNBOOK.md#troubleshooting).
+
+Next: [Privacy and safety](05-privacy-and-safety.md)
