@@ -8,7 +8,7 @@ For example: "2:41 PM. Claude agent, CEO brief, in orca, finished: Drafted the t
 
 Linux and macOS. Speaks with [Piper](https://github.com/OHF-voice/piper1-gpl), played through `pw-play` on Linux and `afplay` on macOS. If Piper fails it falls back to the system voice: `spd-say` on Linux, `say` on macOS. Nothing leaves the machine.
 
-macOS support has only been tested with stand-ins for its commands, not on a real Mac.
+macOS support has been installed and heard on one real Mac: macOS 26.7 on Apple silicon, with Orca 1.4.250 and 1.4.261.
 
 To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). Orca then updates it on its own: a new release reaches each machine within about 18 hours, and one that asks for more access waits for approval in Settings → Plugins.
 

@@ -10,7 +10,7 @@ Stop and tell the person if a step fails in a way not covered under Troubleshoot
 
 The plugin needs **Linux with PipeWire** or **macOS**. On anything else, stop and say so.
 
-**macOS support has not been run on a real Mac.** Tell the person that before starting. If this is a Mac, report anything that differs from this runbook when you finish.
+**macOS support has been run on only one Mac** (macOS 26.7, Apple silicon, Orca 1.4.250 and 1.4.261). Tell the person that before starting. If this is a Mac, report anything that differs from this runbook when you finish.
 
 Use `orca` inside an Orca terminal. Elsewhere on Linux use `orca-ide`, because bare `orca` is usually the GNOME screen reader, and starting it talks over the desktop. Below, `orca` means whichever applies.
 
@@ -244,7 +244,7 @@ On `FAIL`, alerts still play, but they leave out the agent type and What. Tell t
 | No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |
 | A new release has not arrived | Orca waits 12 hours after it first sees a release, and checks every 6 hours. Run `orca plugin update jacob-huang.voice-alerts --json` to update now. If it stops with `approval_required`, the release asks for more access: show the person what it lists before approving. `git_auth_failed` means repeat step 3. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
-| Alerts never include the agent type or What | The plugin cannot read Orca's status store, whose format is undocumented. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/`, which is untested. |
+| Alerts never include the agent type or What | The plugin cannot read Orca's status store, whose format is undocumented. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin reads `~/Library/Application Support/orca/agent-hooks/`, which one Mac confirmed. Agents in Orca's own chat never get these parts; see step 6. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the install in step 5 if it is gone. |
