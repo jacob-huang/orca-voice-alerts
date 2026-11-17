@@ -3,7 +3,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber } from './describe'
-import { createSpeaker, runnersFor, withFallback, type SpeechRunner } from './speaker'
+import { createSpeaker, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
@@ -111,6 +111,8 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
 let stop: (() => void) | undefined
 
 export default function activate(orca: OrcaWorkerApi): void {
+  const removed = removeStaleWavs()
+  if (removed) orca.log(`removed ${removed} leftover speech file(s)`)
   let warned = false
   const { primary, backup } = runnersFor(process.platform)
   const runner = withFallback(primary, backup, (error) => {

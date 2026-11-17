@@ -1,9 +1,9 @@
 // Runs the real process code against stand-in commands, so the macOS paths get exercised on any OS.
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, test } from 'orca/testing'
-import { createMacSay, createPiper, runnersFor, spdSay, wordsPerMinute, type SpeechRunner } from './speaker'
+import { createMacSay, createPiper, removeStaleWavs, runnersFor, spdSay, wordsPerMinute, type SpeechRunner } from './speaker'
 
 function stub(dir: string, name: string, body: string): string {
   const path = join(dir, name)
@@ -78,6 +78,32 @@ test('cancelling say stops the process', async () => {
   })
   assert.ok(await result)
   assert.ok(Date.now() - started < 5000)
+})
+
+test('leftover Piper files are removed once too old to be playing, and nothing else is', () => {
+  const { dir } = setup()
+  const now = Date.now()
+  const file = (name: string, ageMs: number) => {
+    const path = join(dir, name)
+    writeFileSync(path, 'wav')
+    const at = (now - ageMs) / 1000
+    utimesSync(path, at, at)
+    return path
+  }
+  const hour = 60 * 60_000
+  const stale = file('voice-alerts-0f8e2c4a-1b3d-4e5f-8a9b-0c1d2e3f4a5b.wav', hour)
+  const playing = file('voice-alerts-1f8e2c4a-1b3d-4e5f-8a9b-0c1d2e3f4a5b.wav', 60_000)
+  const other = file('voice-alerts-notes.wav', hour)
+  const folder = join(dir, 'voice-alerts-2f8e2c4a-1b3d-4e5f-8a9b-0c1d2e3f4a5b.wav')
+  mkdirSync(folder)
+  utimesSync(folder, (now - hour) / 1000, (now - hour) / 1000)
+
+  assert.equal(removeStaleWavs(dir, now), 1)
+  assert.equal(existsSync(stale), false)
+  assert.equal(existsSync(playing), true)
+  assert.equal(existsSync(other), true)
+  assert.equal(existsSync(folder), true)
+  assert.equal(removeStaleWavs(join(dir, 'missing'), now), 0)
 })
 
 test('words per minute stay in a usable range', () => {

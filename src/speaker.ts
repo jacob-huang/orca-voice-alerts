@@ -1,7 +1,7 @@
 // Speaks one phrase at a time: speech-dispatcher would otherwise let a new message cut off the last.
 import { execFile, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { rmSync } from 'node:fs'
+import { lstatSync, readdirSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -45,6 +45,38 @@ const PIPER_MODEL = join(PIPER_HOME, 'voices/en_US-ryan-high.onnx')
 /** Maps the -100..100 rate setting to Piper's length scale, where bigger is slower. */
 export function lengthScale(rate: number): number {
   return Math.round((1 - rate / 200) * 100) / 100
+}
+
+const WAV_NAME = /^voice-alerts-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.wav$/
+// Piper and the player each get SPEAK_TIMEOUT_MS, so no phrase still playing is older than this.
+const STALE_WAV_MS = 2 * SPEAK_TIMEOUT_MS + 60_000
+
+/**
+ * Removes Piper files left behind when a worker was killed mid-phrase, before its cleanup could run.
+ * Only this user's files, and only ones too old to be playing. Returns how many it removed.
+ */
+export function removeStaleWavs(dir = tmpdir(), now = Date.now()): number {
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return 0
+  }
+  const uid = process.getuid?.()
+  let removed = 0
+  for (const name of names) {
+    if (!WAV_NAME.test(name)) continue
+    const path = join(dir, name)
+    try {
+      const stat = lstatSync(path)
+      if (!stat.isFile() || (uid !== undefined && stat.uid !== uid) || now - stat.mtimeMs < STALE_WAV_MS) continue
+      rmSync(path)
+      removed += 1
+    } catch {
+      // Gone already, or not ours to remove: neither is worth more than skipping.
+    }
+  }
+  return removed
 }
 
 export function createPiper(player: string, bin = PIPER_BIN, model = PIPER_MODEL): SpeechRunner {
