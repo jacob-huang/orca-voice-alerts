@@ -14,12 +14,13 @@ To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). O
 
 - **Mute:** the status bar item mutes and stops speech. Plugin shortcuts do not fire while a terminal has focus, so it has no shortcut.
 - **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, and the rate.
-- **Test:** run "Voice Alerts: Say a test phrase": with focus outside the terminal, press Ctrl+K on Linux and type "Voice Alerts". Settings → Keyboard Shortcuts shows the key for **Switch worktree** elsewhere.
+- **Test:** run "Voice Alerts: Say a test phrase": with focus outside the terminal, press Ctrl+K on Linux or Cmd+J on macOS and type "Voice Alerts". Settings → Keyboard Shortcuts shows the key for **Switch worktree** elsewhere.
 
 Limits:
 
 - The agent type and What come from Orca's internal status store, which is undocumented and could change: the SQLite database `agent-hooks/last-status.db` from Orca 1.4.261, or `agent-hooks/last-status.json` before it. If it changes, those parts are dropped and the alert still plays. RUNBOOK.md has a check to run after each Orca upgrade.
 - On Orca 1.4.261, What is usually left out. Orca saves its status database only every few minutes, so at alert time it holds an earlier turn, and the plugin will not read out a stale message. The agent type is still spoken.
+- Agents in Orca's own chat, not in a terminal, get neither the agent type nor What. Orca's status store has no row for chat sessions.
 - What is the first useful sentence of the agent's last message, the question it asked, or the tool it wants to use. It is read aloud, so anyone nearby hears it, and spoken sentences are written to the plugin log. "Say what happened" in Settings turns it off.
 - Tool input is never read, and messages containing long key-like strings have their What dropped. That is a safeguard, not a guarantee against speaking something sensitive.
 - Two agents with the same title and type in one workspace sound alike.

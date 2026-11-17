@@ -110,7 +110,8 @@ orca plugin install jacob-huang.voice-alerts --json
 This also stops with `approval_required` (exit 3). It prints what the plugin may do and an `approvalFingerprint` for this machine:
 
 - runs its own code as a Node process under the person's account
-- reads agent status, and workspace names and terminals
+- gets agent status changes
+- reads the person's projects and workspaces (names, branches, paths and agent status) and the terminals in them
 - reads and changes its own settings
 
 Show the person this list. If they asked for this install and accept it, run the command again with `--approve <fingerprint>`, again using only the fingerprint Orca printed.
@@ -123,7 +124,7 @@ Install by that name, not as `orca plugin install jacob-huang/orca-voice-alerts`
 
 ## 6. Verify it speaks
 
-Ask the person to run **Voice Alerts: Say a test phrase**: click outside the terminal, such as on the sidebar, press **Ctrl+K** on Linux, type `Voice Alerts` and pick it. Inside a terminal Ctrl+K clears the screen instead, and Ctrl+Shift+J switches to the chat view. If the shortcut does nothing, Settings → Keyboard Shortcuts shows the key for **Switch worktree**. Then:
+Ask the person to run **Voice Alerts: Say a test phrase**: click outside the terminal, such as on the sidebar, press **Ctrl+K** on Linux or **Cmd+J** on macOS, type `Voice Alerts` and pick it. Inside a terminal Ctrl+K clears the screen instead, and Ctrl+Shift+J switches to the chat view. If the shortcut does nothing, Settings → Keyboard Shortcuts shows the key for **Switch worktree**. Then:
 
 ```sh
 orca plugin logs jacob-huang.voice-alerts | grep -E 'say:|failed' | tail -5
@@ -136,7 +137,7 @@ Passing means all of these:
 3. The status bar shows **Voice on**.
 4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
 
-Also tell the person that when your turn ends, the plugin should announce it, such as "Claude agent, in webapps, finished". Hearing that confirms that real alerts work too.
+Also tell the person that when your turn ends, the plugin should announce it, such as "Claude agent, in webapps, finished". Hearing that confirms that real alerts work too. If you run in Orca's own chat rather than a terminal, it says "Agent in webapps finished" without the agent type: Orca's status store has no row for chat sessions, so the log shows `no fresh details` for a pane key starting `structured-agent-session-`. That is expected, and still passes.
 
 ## Using it
 
