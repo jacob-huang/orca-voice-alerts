@@ -26,13 +26,17 @@ An access right that the plugin manifest asks for. Voice Alerts asks for `agent:
 
 A file that tells Orca which plugins it can install by name, and which releases each plugin has. This repository is its own catalog, in `orca-catalog.json`. (code: orca-catalog.json)
 
+### Content hash
+
+A hash of the plugin's files at the commit of a release. The catalog lists it with each release. (code: orca-catalog.json)
+
 ### Details
 
 The data that Orca's status store holds about a pane, in addition to the status event. They include the state, the time, the agent type, the last message, the question and the tool name. (code: details.ts AgentDetails)
 
 ### Dev copy
 
-A copy of the plugin that Orca loads from a folder with `orca plugin dev load`. Its plugin key is `local.voice-alerts`. Orca does not update it.
+A copy of the plugin that Orca loads from a folder with `orca plugin dev load`. Its plugin key is `local.voice-alerts`. Orca does not update it. (see RUNBOOK.md, 5. Install the plugin)
 
 ### Fresh details
 
@@ -48,11 +52,15 @@ A request from the worker to Orca, made with `orca.host.call`. Examples are `set
 
 ### Installed copy
 
-A copy of the plugin that Orca installs from the catalog. Its plugin key is `jacob-huang.voice-alerts`. Orca updates it when a new release is listed.
+A copy of the plugin that Orca installs from the catalog. Its plugin key is `jacob-huang.voice-alerts`. Orca updates it when a new release is listed. (see RUNBOOK.md, Updates; see RUNBOOK.md, 5. Install the plugin)
 
 ### Main agent
 
 The top agent in a pane, which the status event gives in its `mainAgent` field. When the event has this field, the plugin uses its state and not the pane state. (code: alerts.ts phaseOf)
+
+### Outcome
+
+The reason why a main agent's turn ended, in `mainAgent.outcome`. The plugin knows `failure`, `cancellation`, `interruption` and `superseded`. (code: alerts.ts phaseOf)
 
 ### Pane
 
@@ -66,9 +74,17 @@ The text that identifies a pane in status events and in the status store. Chat s
 
 The plugin's record of a pane: `working`, `needsInput`, `finished`, `failed` or `silent`. The plugin speaks only when the phase changes. (code: alerts.ts phaseOf)
 
+### Plugin key
+
+The name that Orca uses for an installed plugin: the publisher, a dot, and the plugin `id`. An example is `jacob-huang.voice-alerts`. (see RUNBOOK.md, Runbook: install Voice Alerts on another machine)
+
 ### Primary voice
 
 The voice that the plugin tries first: Piper with the Ryan voice model. Piper writes a sound file, and a player plays it. (code: speaker.ts createPiper)
+
+### Publisher
+
+The owner of the catalog's repository, in lower case. It is the first part of the plugin key. (code: scripts/release.py release)
 
 ### Release
 
@@ -77,6 +93,10 @@ A version of the plugin with a Git tag such as `v0.2.1`. The catalog lists each 
 ### Sentence part
 
 One part of the spoken sentence: When, Who, Where, How or What. Who is the agent type and the title. The plugin drops each empty part. (code: message.ts compose)
+
+### Session boundary
+
+A flag, `sessionBoundary`, in a pane's details. When it is true, the plugin stays silent. Orca does not document what sets it. (code: details.ts pickEntry; describe.ts describe)
 
 ### Settle delay
 
@@ -98,13 +118,21 @@ The record where Orca keeps the last status of each pane. Orca does not document
 
 An agent that a main agent starts to do part of its work. When a subagent finishes, the plugin does not say that the main agent finished. (code: alerts.ts phaseOf)
 
+### Title
+
+The pane title that Orca sends in the status event. The manifest calls it "The task name shown on its terminal tab." The plugin cleans it before it speaks it. (code: message.ts cleanTitle; orca-plugin.json speakTitle)
+
 ### Transpile
 
 To change TypeScript into JavaScript. Orca transpiles `src/worker.ts` when it loads the plugin, so the plugin has no build step. (code: worker.ts)
 
 ### Trusted worker
 
-The execution level `trusted-worker`. The plugin's code runs in a separate Node.js process, with the access of the person's user account. (code: orca-plugin.json execution)
+The execution level `trusted-worker`. The plugin's code runs in a separate Node.js process, with the access of the person's user account. (code: orca-plugin.json execution) (see RUNBOOK.md, 5. Install the plugin)
+
+### Turn
+
+One cycle of an agent's work: it gets a request, works, and stops. A turn boundary is the moment when one turn ends and the next starts.
 
 ### What
 

@@ -9,13 +9,14 @@ Read first: [Status store](../3-technical/03-status-store.md), [Orca integration
 1. Run `orca --version`, and write down the version.
 2. Run the check in [RUNBOOK.md, After upgrading Orca](../../../RUNBOOK.md#after-upgrading-orca).
 3. Let a real agent in a terminal finish a turn. Then read the last lines of `orca plugin logs jacob-huang.voice-alerts`.
-4. Compare the log with this table.
+4. Compare the log with this table. Some lines are expected, and need no fix. (see RUNBOOK.md, After upgrading Orca)
 
 | What you see | Likely change | Go to |
 |---|---|---|
 | The runbook check prints `FAIL` | The status store | [2](#2-the-status-store-changed) |
 | `could not read Orca's status database` | The status store | [2](#2-the-status-store-changed) |
-| `no fresh details` for every alert of a terminal agent | The status store, or its save timing | [2](#2-the-status-store-changed) |
+| `no fresh details ... file has <state>` | Nothing: this is expected on Orca 1.4.261, which saves the store in batches | No action |
+| `no fresh details` with no `file has` part, for every terminal agent | The status store has no row for the pane | [2](#2-the-status-store-changed) |
 | No `status` lines in the log | The status event | [3](#3-the-status-event-changed) |
 | `status` lines, but phases are wrong | The status event | [3](#3-the-status-event-changed) |
 | The plugin does not load, or a host call fails | The plugin API | [4](#4-the-plugin-api-changed) |

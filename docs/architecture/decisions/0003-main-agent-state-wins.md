@@ -13,6 +13,7 @@ A main agent can start subagents. The pane state can change when a subagent fini
 - When the status event has `mainAgent`, the plugin uses `mainAgent.state` and `mainAgent.outcome` to find the phase.
 - Only when the event has no `mainAgent` does the plugin use the pane state.
 - The freshness check also uses the main agent's state.
+- One exception: the How part "needs approval" uses the pane state. It needs the pane state `blocked`, a tool name, and no question. (code: describe.ts describe)
 
 ## Consequences
 

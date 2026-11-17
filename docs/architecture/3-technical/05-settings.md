@@ -8,7 +8,7 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 
 | Key | Type | Default | Effect | Read by |
 |---|---|---|---|---|
-| `muted` | boolean | `false` | Stops all alerts. The status bar item changes it. | `worker.ts` `enabled`, `toggle-mute` |
+| `muted` | boolean | `false` | Stops new alerts and the speech that plays. An alert that the plugin makes at that moment can still speak once. The status bar item changes it. | `worker.ts` `enabled`, `toggle-mute` |
 | `needsInput` | boolean | `true` | Speaks when an agent needs input. | `worker.ts` `enabled` |
 | `finished` | boolean | `true` | Speaks when an agent finishes. | `worker.ts` `enabled` |
 | `failed` | boolean | `true` | Speaks when an agent fails. | `worker.ts` `enabled` |

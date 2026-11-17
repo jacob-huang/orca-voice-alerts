@@ -13,6 +13,7 @@ Read first: [Orca integration](../3-technical/02-orca-integration.md), [Speech p
 | The folder of Orca's status store | `details.ts agentHooksDir` | `~/.config/orca/agent-hooks` | `~/Library/Application Support/orca/agent-hooks` |
 | Environment for the sound server | `speaker.ts speechEnv` | `XDG_RUNTIME_DIR` | nothing |
 | Piper and its voices | `speaker.ts PIPER_HOME` | `~/.local/share/piper` | `~/.local/share/piper` |
+| The Piper program in its Python environment | `speaker.ts PIPER_BIN` | `venv/bin/piper` | `venv/bin/piper` |
 
 ## Procedure
 
@@ -24,13 +25,14 @@ Read first: [Orca integration](../3-technical/02-orca-integration.md), [Speech p
 6. If the backup voice is a new program, write its runner. See [Change the voice](change-the-voice.md#add-a-speech-backend).
 7. Add the folder to `agentHooksDir` in `src/details.ts`.
 8. Check `speechEnv` in `src/speaker.ts`. Add any variable that the sound server needs.
-9. Check `removeStaleWavs`. It skips the owner check when the system has no user ids.
-10. Add the platform to the test "each platform gets its own player and backup voice" in `src/platform.test.ts`.
-11. Add the platform to the test "the status paths follow the platform" in `src/details.test.ts`.
-12. Run `orca plugin test .`.
-13. Add the install steps for the platform to `RUNBOOK.md`: the checks in step 1, and the packages in step 2.
-14. Change the list of platforms in `README.md`.
-15. Install the plugin on a real machine of the new platform, and listen to an alert.
+9. Check `PIPER_BIN` in `src/speaker.ts`. Python environments on Windows put programs in `Scripts`, not in `bin`.
+10. Check `removeStaleWavs`. It skips the owner check when the system has no user ids.
+11. Add the platform to the test "each platform gets its own player and backup voice" in `src/platform.test.ts`.
+12. Add the platform to the test "the status paths follow the platform" in `src/details.test.ts`.
+13. Run `orca plugin test .`.
+14. Add the install steps for the platform to `RUNBOOK.md`: the checks in step 1, and the packages in step 2.
+15. Change the list of platforms in `README.md`.
+16. Install the plugin on a real machine of the new platform, and listen to an alert.
 
 ## Rules to keep
 

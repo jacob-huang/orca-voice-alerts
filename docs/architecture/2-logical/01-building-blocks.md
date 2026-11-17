@@ -26,8 +26,9 @@ flowchart LR
   decider -->|"alert kind, event"| builder
   store -->|"details"| lookup
   lookup -->|"details"| builder
-  builder -->|"workspace names"| orca
-  builder -->|"sentence"| queue
+  orca -->|"workspace names"| builder
+  builder -->|"sentence"| decider
+  decider -->|"sentence"| queue
   queue -->|"one phrase at a time"| voices
   orca -->|"commands"| controls
   controls -->|"stop"| queue
@@ -45,7 +46,7 @@ Solid arrows carry data for one alert. Dotted arrows carry settings, which each 
 | Part | Duty | Rules it must keep |
 |---|---|---|
 | Event intake | Receive each status event, log it, and pass it on. | Never make a host call for each event. Keep the title of each pane while the agent runs. |
-| Alert decider | Find the phase of each pane, and decide if an alert is due. | Speak only on a change of phase. Wait for the grace period and the settle delay. Let the main agent's state win. |
+| Alert decider | Find the phase of each pane, and decide if an alert is due. | Speak only on a change of phase. Ignore events in the grace period. Wait for the settle delay. Let the main agent's state win. |
 | Detail lookup | Read the pane's details from Orca's status store. | Read only. Any fault costs the details, never the alert. Prefer the database to the JSON file. |
 | Sentence builder | Collect the sentence parts and make one sentence. | Use only fresh details for What. Never speak tool input. Drop each empty part. Stay silent if the person stopped the agent. |
 | Speech queue | Speak sentences one at a time, in order. | Keep at most 4 waiting. Drop the oldest when full. Stop at once on mute. |

@@ -38,7 +38,7 @@ The plugin reduces this exposure, but it does not remove it. See [Privacy and sa
 
 ## Trade-offs to know
 
-- **Alerts come 1.5 seconds late.** This delay prevents alerts for states that last only a moment.
+- **Alerts come at least 1.5 seconds late.** This delay prevents alerts for states that last only a moment. When the details are not fresh, the reads add up to 2.1 seconds. The delay is then up to about 3.6 seconds. (code: alerts.ts createAlerts; describe.ts createDescriber)
 - **What is often missing on Orca 1.4.261.** Orca saves the status store only every few minutes. Thus the details are often not fresh. The rule against old news wins. (observed: Orca 1.4.261, 2026-11-16; see RUNBOOK.md, After upgrading Orca)
 - **A muted plugin loses alerts.** Mute does not keep alerts to speak later.
 

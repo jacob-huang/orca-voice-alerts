@@ -19,7 +19,7 @@ Two kinds of events would make alerts that the person does not need:
 
 ## Consequences
 
-- Each alert comes about 1.5 seconds after the change.
+- Each alert comes at least 1.5 seconds after the change. The detail reads can add up to 2.1 seconds, so the delay can be up to about 3.6 seconds. See [0005](0005-drop-stale-details.md).
 - An event in the first 5 seconds after a restart is lost. A worker restart after a file change in a dev copy also starts the grace period. (observed: Orca version not recorded; commit cfa6800, 2026-11-06)
 - Tests set both times to small values. See [Testing](../3-technical/07-testing.md).
 

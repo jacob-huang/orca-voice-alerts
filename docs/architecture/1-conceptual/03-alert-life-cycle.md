@@ -10,8 +10,12 @@ flowchart TD
   event --> phase{"Is the new phase<br/>different from the last one?"}
   phase -->|No| quiet1(["Silent"])
   phase -->|Yes| kind{"Which phase?"}
-  kind -->|"working, or stopped by the person"| quiet2(["Silent"])
-  kind -->|"needs input, finished, failed"| wait["Wait 1.5 seconds"]
+  kind -->|"working, stopped by the person, or replaced by a new turn"| quiet2(["Silent"])
+  kind -->|"needs input, finished, failed"| grace{"Did the plugin start<br/>less than 5 seconds ago?"}
+  grace -->|Yes| quiet5(["Silent"])
+  grace -->|No| first{"Is this a new pane that is<br/>already finished or failed?"}
+  first -->|Yes| quiet6(["Silent"])
+  first -->|No| wait["Wait 1.5 seconds"]
   wait --> held{"Did the phase stay the same?"}
   held -->|No| quiet3(["Silent"])
   held -->|Yes| on{"Is this alert kind on,<br/>and is the plugin not muted?"}
@@ -26,7 +30,7 @@ flowchart TD
 2. **Orca sends an event.** The event names the pane and its new state.
 3. **The plugin finds the phase.** The [phase](../glossary.md#phase) is the plugin's own name for what the pane does now. The plugin speaks only when the phase changes.
 4. **The plugin waits.** The new phase must stay for 1.5 seconds. Thus a short state, such as a quick permission prompt, makes no sound. (code: alerts.ts createAlerts)
-5. **The plugin checks the settings.** Each [alert kind](../glossary.md#alert-kind) has its own setting, and mute stops all alerts.
+5. **The plugin checks the settings.** Each [alert kind](../glossary.md#alert-kind) has its own setting, and mute stops new alerts.
 6. **The plugin makes the sentence.** It collects the sentence parts from the event, from Orca, and from the status store.
 7. **The plugin speaks.** It speaks one sentence at a time, in order.
 
@@ -47,7 +51,7 @@ The plugin stays silent in these cases. Each case prevents an alert that the per
 - **The person stopped the agent.** The person already knows, so an alert has no value. (code: alerts.ts phaseOf; describe.ts describe)
 - **A new turn replaced the old turn.** The agent did not stop, so there is nothing to tell. (code: alerts.ts phaseOf)
 - **The plugin started less than 5 seconds ago.** Agents that Orca restores repeat their last status at start. (observed: Orca version not recorded; commit 48ae20a, 2026-11-06)
-- **The pane was already finished when the plugin started.** It finished before the plugin watched it. A pane that already needs input still gets an alert. (code: alerts.ts createAlerts)
+- **The plugin sees a pane for the first time, and it is already finished or failed.** It finished before the plugin watched it. A new pane that needs input still gets an alert. (code: alerts.ts createAlerts)
 - **The phase changed again within 1.5 seconds.** The first phase was too short to matter.
 - **The alert kind is off, or the plugin is muted.**
 - **A subagent finished, but the main agent still works.** The [main agent](../glossary.md#main-agent) decides the phase. (code: alerts.ts phaseOf)

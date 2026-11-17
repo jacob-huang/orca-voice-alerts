@@ -6,7 +6,7 @@ Recorded after the fact.
 
 ## Context
 
-Many agents can stop at almost the same time. If two sentences play together, the person understands neither. With speech-dispatcher, a new message can also cut off the last one.
+Alerts can pile up when many agents stop at almost the same time. With speech-dispatcher, a new message can cut off the last one.
 
 ## Decision
 

@@ -39,7 +39,7 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 | Tool input is never read | For a tool approval, only the tool name is spoken | `describe.ts describe` |
 | Tool output is not a message | Text that is tool output does not become What | `details.ts pickEntry` |
 | Secret check | A run of 32 or more key-like characters drops What | `message.ts looksSecret` |
-| Links | Each link becomes the words "a link" | `message.ts speakable` |
+| Links | Each Markdown link becomes its text. Each bare web address becomes the words "a link". | `message.ts speakable` |
 | Paths | Each path becomes its last name only | `message.ts speakable` |
 | Code blocks | Code blocks are not spoken | `message.ts speakable` |
 | First sentence only | What from a message is one useful sentence | `message.ts firstSentence` |

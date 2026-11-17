@@ -40,7 +40,7 @@ For complete examples of each case, see the table in [RUNBOOK.md, Using it](../.
 - It does not send data off the machine. All speech is made on the machine.
 - It does not show alerts on the screen. Its only screen item is one status bar item.
 - It does not speak when the person stops an agent.
-- It does not keep a history of alerts. The plugin log shows recent sentences only.
+- It does not keep its own history of alerts.
 
 ## Who uses this library
 

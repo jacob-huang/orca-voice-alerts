@@ -45,7 +45,7 @@ stateDiagram-v2
   silent --> needsInput: alert
 ```
 
-Unknown means that the decider has no record of the pane yet. The diagram leaves out some transitions between end phases, such as finished to failed. They follow the same rule: an alert, because the phase is known and changed.
+Unknown means that the decider has no record of the pane yet. The diagram leaves out the changes between `finished` and `failed`. Each of those starts an alert. A change from `finished` or `failed` to `silent` starts no alert, because `silent` is a quiet phase.
 
 ## The rules on each event
 
@@ -59,13 +59,13 @@ The decider applies these rules in this order. (code: alerts.ts createAlerts han
 6. **Settle delay:** start a timer for 1.5 seconds. (code: alerts.ts createAlerts settleMs)
 7. **Alert:** when the timer ends, check the setting for the alert kind and mute. Then ask for the sentence and speak it.
 
-The "alert" labels in the diagram mean that rule 6 starts a timer. They do not mean that speech is certain. A later rule or a setting can still stop it.
+The "alert" labels in the diagram mean that rule 6 starts a timer. They do not mean that speech is certain. The grace period in rule 4 stops all alerts in the first 5 seconds. A setting or the Sentence builder can also stop an alert.
 
 ## Why the rules exist
 
 | Rule | Reason |
 |---|---|
-| Same phase | Orca sends an event for each change in the pane, and many do not change the phase. |
+| Same phase | Many events do not change the phase. For example, `blocked` and `waiting` both give `needsInput`. (code: alerts.ts phaseOf) |
 | Quiet phases | Work is not news. A stop by the person is not news to the person. |
 | Grace period | Agents that Orca restores repeat their last status at start. (observed: Orca version not recorded; commit 48ae20a, 2026-11-06) |
 | First seen | A pane that is already done finished before the plugin watched it. A pane that already waits still needs the person. |

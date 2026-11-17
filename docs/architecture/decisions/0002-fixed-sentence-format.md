@@ -18,7 +18,7 @@ An alert can know many facts or few facts. The plugin can know the time, the age
 
 ## Consequences
 
-- The person learns one pattern, and hears the important words in the same place each time.
+- Every alert has its parts in the same order.
 - A new part must fit into this form. See [Add or change an alert](../guides/add-or-change-an-alert.md).
 - Two agents with the same title and type in one workspace sound the same. (see README.md, Voice Alerts)
 

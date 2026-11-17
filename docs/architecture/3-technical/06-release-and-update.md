@@ -11,7 +11,7 @@ sequenceDiagram
   participant R as release.py
   participant G as Git
   participant O as Orca CLI
-  participant H as GitHub
+  participant H as origin and GitHub
 
   R->>G: check the tree, the version, the tag and the branch
   R->>O: plugin validate, plugin test
@@ -22,18 +22,18 @@ sequenceDiagram
   R->>O: plugin validate orca-catalog.json
   R->>G: commit "List vX.Y.Z in orca-catalog.json"
   R->>H: push the branch and the tag together
-  R->>H: gh release create
+  R->>H: gh release create, if origin is on GitHub
 ```
 
 The steps in order (code: scripts/release.py release):
 
-1. **Check.** The tree must be clean, and the version must be newer. The tag must not exist here or on `origin`. The branch must not be behind `origin`. (code: scripts/release.py check_ready)
+1. **Check.** The tree must be clean, and the version must be newer. The tag must not exist here or on `origin`. The branch must not be behind `origin`. With `--no-push`, the script skips the checks against `origin`. (code: scripts/release.py check_ready)
 2. **Test.** Validate the plugin, and run its tests.
 3. **Release commit.** Write the version to `orca-plugin.json`, commit it, and make an annotated tag.
 4. **Catalog entry.** Ask Orca for the release entry of the commit. Check that it names the new version and `HEAD`.
 5. **Catalog commit.** Add the entry to `orca-catalog.json`, validate the catalog, and commit it.
-6. **Push.** Push the branch and the tag in one atomic push. Thus the catalog never names a tag that `origin` does not have.
-7. **GitHub release.** Make a GitHub release with notes. A failure here gives only a warning.
+6. **Push.** Push the branch and the tag to `origin` in one atomic push. With `--no-push`, the script stops before this step. Thus the catalog never names a tag that `origin` does not have.
+7. **GitHub release.** Make a GitHub release with notes, if `origin` is on GitHub and `gh` is installed. A failure here gives only a warning.
 
 If a step before the push fails, the script deletes the tag and resets the branch to where it started. (code: scripts/release.py release)
 

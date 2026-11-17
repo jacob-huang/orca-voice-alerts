@@ -66,7 +66,7 @@ The rate setting goes from -100 (slowest) to 100 (fastest). Each voice gets it i
 
 `withFallback` tries the primary voice. If that fails, it tries the backup voice with the same text and rate. (code: speaker.ts withFallback)
 
-- If the primary voice was cancelled, it does not try the backup voice. Thus mute stays silent.
+- If the primary voice was cancelled, it does not try the backup voice. Thus mute does not start the backup voice.
 - The worker logs the first fallback only. (code: worker.ts activate)
 
 ## Stop and time limits

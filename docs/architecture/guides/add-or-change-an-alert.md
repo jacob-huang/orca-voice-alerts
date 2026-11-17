@@ -53,10 +53,11 @@ An alert kind is a new type of event to speak, in addition to needs input, finis
 ## Check in Orca
 
 1. Wait 6 seconds after Orca loads or reloads the folder, because of the grace period.
-2. Send a test event to the dev copy with `orca plugin dev emit . agent.status.changed --data '<event JSON>'`. Use a new `paneKey` for each try.
-3. Wait about 4 seconds, for the settle delay and the detail reads.
-4. Read the last `say:` line in `orca plugin logs local.voice-alerts`.
-5. Listen to the sentence. A test passes in code, but only a person can hear it.
+2. Send two test events to the dev copy with `orca plugin dev emit . agent.status.changed --data '<event JSON>'`. Send `working` first, then the target state, with the same `paneKey`.
+3. Use a new `paneKey` for each try. A pane that the plugin first sees as finished or failed gets no alert.
+4. Wait about 4 seconds, for the settle delay and the detail reads.
+5. Read the last `say:` line in `orca plugin logs local.voice-alerts`.
+6. Listen to the sentence. A test passes in code, but only a person can hear it.
 
 ## Rules to keep
 

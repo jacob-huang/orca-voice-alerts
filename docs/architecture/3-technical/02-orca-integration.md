@@ -8,7 +8,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 
 | Field | Value | Meaning |
 |---|---|---|
-| `id` | `voice-alerts` | With the publisher, this makes the plugin key, such as `jacob-huang.voice-alerts`. |
+| `id` | `voice-alerts` | With the [publisher](../glossary.md#publisher), this makes the [plugin key](../glossary.md#plugin-key), such as `jacob-huang.voice-alerts`. |
 | `engines.orca` | `>=1.4.248` | The oldest Orca that can run the plugin. |
 | `execution` | `trusted-worker` | The code runs in its own Node.js process. See [trusted worker](../glossary.md#trusted-worker). |
 | `pluginApi` | `1` | The version of Orca's plugin API. |
@@ -19,7 +19,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `contributes.settings` | 9 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own` | The access that the person approves. |
 
-A change to the capabilities, the commands, the status bar item or the execution level needs a new approval. An update with such a change waits for the person. (see RUNBOOK.md, Updates)
+An update that asks for more access waits for the person to approve it. More access means a new capability, command or status bar item, or a higher execution level. (see RUNBOOK.md, Updates)
 
 ## Worker life cycle
 
@@ -52,7 +52,7 @@ These are all the calls that the worker makes. (code: worker.ts start)
 |---|---|---|
 | `orca.events.on("agent.status.changed")` | At start | Gets each status event. |
 | `orca.commands.register` | At start | Adds the mute command and the test command. |
-| `orca.host.call("settings.get")` | Before each alert, each sentence, and each mute | Reads the current settings. |
+| `orca.host.call("settings.get")` | At start, before each alert, each sentence, and each mute | Reads the current settings. |
 | `orca.host.call("settings.set")` | On mute or unmute | Writes the `muted` setting. |
 | `orca.host.call("statusBar.update")` | At start, on mute, and on the first speech failure | Shows **Voice on**, **Voice muted** or **Voice failed**. |
 | `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name. |
@@ -68,7 +68,7 @@ The type `AgentStatusEvent` in `alerts.ts` lists only these fields. Orca's own t
 
 Orca starts workers with a reduced set of environment variables. (observed: Orca version not recorded; commit 48ae20a, 2026-11-06) The plugin works around this in two ways:
 
-- **macOS:** it starts `afplay` and `say` with absolute paths, `/usr/bin/afplay` and `/usr/bin/say`. (code: speaker.ts runnersFor)
+- **macOS:** it starts `afplay` and `say` with absolute paths, `/usr/bin/afplay` and `/usr/bin/say`. (code: speaker.ts runnersFor createMacSay)
 - **Linux:** it sets `XDG_RUNTIME_DIR` when it is missing. Without it, `spd-say` cannot reach the sound server and waits forever. (code: speaker.ts speechEnv)
 
 Piper uses an absolute path on both platforms: `~/.local/share/piper/venv/bin/piper`. (code: speaker.ts PIPER_BIN)

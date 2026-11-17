@@ -17,7 +17,7 @@ The plugin is written in TypeScript. Orca [transpiles](../glossary.md#transpile)
 
 ## Consequences
 
-- A release is the source at a commit. The content hash covers exactly the files in Git.
+- A release is the source at a commit. Its catalog entry has a [content hash](../glossary.md#content-hash). (code: orca-catalog.json)
 - A developer needs no install step before `orca plugin test`.
 - The plugin cannot use npm packages without a change to this decision.
 - `tsconfig.json` and the `.orca/` types are for type-checking in an editor only.

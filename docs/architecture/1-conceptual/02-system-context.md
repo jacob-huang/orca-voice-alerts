@@ -51,7 +51,8 @@ The blue box is the plugin. The grey boxes are outside the plugin. The rounded b
 ## Boundaries
 
 - **Everything except arrow 10 stays on the machine.** The plugin itself sends no data over the network. (code: speaker.ts runnersFor)
-- **Orca owns the plugin's life.** Orca starts the plugin, stops it, gives it settings, and approves its access. The plugin cannot act outside the access that the person approved. See [Orca integration](../3-technical/02-orca-integration.md).
+- **Orca owns the plugin's life.** Orca starts the plugin, stops it, and gives it settings. The approved capabilities control what Orca gives the plugin. See [Orca integration](../3-technical/02-orca-integration.md).
+- **The plugin also has the person's own access.** It is a [trusted worker](../glossary.md#trusted-worker), so it can read files and start programs. It reads Orca's status store and starts the voices this way. See [Privacy and safety](../2-logical/05-privacy-and-safety.md).
 - **The status store is outside the plugin's control.** It can change in any Orca release. See [Status store](../3-technical/03-status-store.md).
 
 Next: [Alert life cycle](03-alert-life-cycle.md)

@@ -2,7 +2,7 @@
 
 Level 2, logical system. For maintainers. This page shows what the plugin does when a part fails, and what the person sees or hears.
 
-The rule for all chains: a failure costs as little as possible, and it is never silent. (code: worker.ts start)
+The rule for all chains: a failure costs as little as possible. A speech failure is never silent. Some small failures, such as a failed workspace list, leave no log line. (code: worker.ts start workspaceName)
 
 ## Speech
 
@@ -64,7 +64,7 @@ The Sentence builder asks Orca for the workspace list. If that fails, it uses th
 |---|---|---|
 | Settings cannot be read at start | The status bar may show the wrong mute state | `could not read settings: <error>` |
 | Any other error while the plugin makes an alert | No alert for that event | `alert failed: <error>` |
-| The worker stopped during a Piper sentence | Nothing. At the next start, the worker removes the sound files that are left. | `removed <n> leftover speech file(s)` |
+| The worker stopped during a Piper sentence | Nothing. At a later start, the worker removes the sound files that are more than 11 minutes old. | `removed <n> leftover speech file(s)` |
 
 The worker removes only its own sound files, and only those older than 11 minutes. A file of that age cannot still play. (code: speaker.ts removeStaleWavs STALE_WAV_MS)
 

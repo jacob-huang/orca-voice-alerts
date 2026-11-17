@@ -42,7 +42,7 @@ flowchart TD
 | `agentType`, else the entry's `source` | `agentType` | The agent type in Who |
 | `lastAssistantMessage` | `lastMessage` | What, for finished and failed. Not used if `lastAssistantMessageIsToolOutput` is true. |
 | `interactivePrompt` | `question` | What, for needs input. The plugin takes the first question from the prompt JSON. |
-| `toolName` | `tool` | "needs approval: to use" the tool |
+| `toolName` | `tool` | "needs approval: to use" the tool. Only when the pane state is `blocked` and there is no question. |
 | `interrupted` | `interrupted` | Silent if true |
 | `sessionBoundary` | `sessionBoundary` | Silent if true |
 | the entry's `receivedAt` | `receivedAt` | Freshness check |
