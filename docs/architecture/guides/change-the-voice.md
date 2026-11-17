@@ -1,0 +1,45 @@
+# Guide: change the voice
+
+For feature developers. This guide has two procedures: change the Piper voice model, and add a new speech backend.
+
+Read first: [Speech pipeline](../3-technical/04-speech-pipeline.md), and decisions [0001](../decisions/0001-local-speech-with-fallback.md) and [0007](../decisions/0007-one-phrase-at-a-time.md).
+
+## Change the Piper voice model
+
+The plugin uses one model on every machine. The path is fixed in the code.
+
+1. Choose a Piper voice, and download it on your machine. For the download command, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
+2. Change `PIPER_MODEL` in `src/speaker.ts` to the new file name.
+3. Change the download command in `RUNBOOK.md` step 4, so that new machines get the new model.
+4. Run `orca plugin test .`.
+5. Load the folder, run **Voice Alerts: Say a test phrase**, and listen.
+6. Make a release. (see README.md, Release)
+7. Tell the people who use the plugin to download the new model on their machines.
+
+**Caution:** a machine without the new model uses the system voice. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)
+
+## Add a speech backend
+
+A speech backend is a new program that turns text into sound.
+
+1. Write a function that returns a `SpeechRunner`, in `src/speaker.ts`.
+2. In `speak(text, rate, done)`, start the program with `execFile`. Never use a shell.
+3. Give the program the time limit `SPEAK_TIMEOUT_MS`.
+4. If the program uses the sound server on Linux, pass `env: speechEnv()`.
+5. Give the text as one argument, or on stdin. Each sentence starts with the time or a word, so it cannot become a flag.
+6. Map the rate setting, -100 to 100, to the program's own unit. Add a function such as `wordsPerMinute`, and a test for its range.
+7. Return `{ cancel }`. `cancel` must stop the sound at once.
+8. Fill in `cancelAll` if the program can keep sound in its own queue. Otherwise leave it empty.
+9. Call `done(error)` exactly once, with `null` on success.
+10. Use the new runner in `runnersFor`, as the primary voice or as the backup voice.
+11. Add tests to `src/platform.test.ts`. Use a small shell script that acts like the program, as the Piper tests do.
+12. Add tests to `src/speaker.test.ts` if the fallback or the queue changes.
+13. Run `orca plugin test .`, then listen to the test phrase.
+
+## Rules to keep
+
+- A failure of the primary voice must use the backup voice.
+- A cancel must not use the backup voice. Mute must stay silent.
+- Delete each temporary sound file when its sentence ends, also after an error.
+- Add the program's install steps to `RUNBOOK.md`.
+- Update [Speech pipeline](../3-technical/04-speech-pipeline.md) in the same commit.
