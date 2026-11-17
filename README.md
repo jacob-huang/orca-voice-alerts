@@ -36,6 +36,8 @@ orca plugin dev watch .   # loads this folder into Orca; Ctrl-C unloads it
 
 On a machine that also has the installed plugin, disable it while developing (`orca plugin disable jacob-huang.voice-alerts`), or each alert is spoken twice. Enabling it again asks for approval again.
 
+For the design, read [the architecture library](docs/architecture/README.md).
+
 ## Release
 
 ```sh
