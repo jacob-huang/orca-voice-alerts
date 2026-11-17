@@ -1,0 +1,52 @@
+{
+  "catalogVersion": 2,
+  "name": "Voice Alerts",
+  "owner": "jacob-huang",
+  "plugins": [
+    {
+      "id": "jacob-huang.voice-alerts",
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/jacob-huang/orca-voice-alerts.git",
+        "ref": "main"
+      },
+      "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
+      "categories": [
+        "notifications"
+      ],
+      "releases": [
+        {
+          "version": "0.2.0",
+          "commit": "a26e2033fb673f225a201a720d9b110728a0d7cf",
+          "contentHash": "f1a472e6f1500828f40b04a46987781190fe98b76812130e2bf9a2cc8978d67c",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.248",
+          "name": "Voice Alerts",
+          "contributes": [
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Mute or unmute"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Say a test phrase"
+            },
+            {
+              "kind": "events",
+              "name": "agent.status.changed"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Voice on"
+            }
+          ],
+          "capabilities": [
+            "agent:read",
+            "workspace:read",
+            "settings:own"
+          ]
+        }
+      ]
+    }
+  ]
+}
