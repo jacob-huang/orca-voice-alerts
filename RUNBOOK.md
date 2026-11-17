@@ -116,9 +116,11 @@ try:
 except Exception:
     print('null')
 ")
+# A new pane each run: the plugin stays quiet when a pane it knows repeats its state.
+PANE="probe:$(date +%s)"
 for s in working blocked; do
   orca plugin dev emit . agent.status.changed \
-    --data "{\"workspaceId\":$WS,\"paneKey\":\"probe:1\",\"state\":\"$s\",\"receivedAt\":$(date +%s)000}" --json
+    --data "{\"workspaceId\":$WS,\"paneKey\":\"$PANE\",\"state\":\"$s\",\"receivedAt\":$(date +%s)000}" --json
 done
 ```
 
@@ -161,7 +163,7 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin d
 |---|---|
 | Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
-| No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Or the same `paneKey` was reused. Wait 8 seconds, change `probe:1`, and fire again. |
+| No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Wait 8 seconds and run the whole step 6 block again; it picks a new `paneKey` each run. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
 | Alerts never include the agent type or What | The plugin cannot read Orca's status file, whose format is undocumented. The log says `no fresh details`. Check `~/.config/orca/agent-hooks/last-status.json` exists; on macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/last-status.json`, which is untested. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
