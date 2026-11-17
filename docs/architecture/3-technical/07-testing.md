@@ -1,0 +1,43 @@
+# Testing
+
+Level 3, technical. This page tells what each test file covers, and where tests put in fakes.
+
+For the commands that run the tests, see [README.md, Develop](../../../README.md#develop).
+
+## Test files
+
+| Test file | Module | What it covers |
+|---|---|---|
+| `src/alerts.test.ts` | `alerts.ts` | Phases, outcomes and the main agent rule. Repeated states, the settle delay, the grace period and the first-seen rule. Separate panes, disabled kinds, `dispose` and `nameFromId`. |
+| `src/describe.test.ts` | `describe.ts` | The full sentence, the event time, each setting, freshness, retries, no details, silent stops, questions, approval, remembered titles. |
+| `src/details.test.ts` | `details.ts` | The NUL key, payload as object or text, tool output and questions. Bad files and paths. Database before JSON, JSON fallback, and unreadable or changed databases. |
+| `src/message.test.ts` | `message.ts` | The sentence format, verbs, titles, agent labels, the first sentence, long sentences, paths, links, code, secrets, the clock. |
+| `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, fallback, no fallback after cancel. |
+| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The cleanup of sound files. |
+| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, one real event through the full worker. |
+| `scripts/test_release.py` | `scripts/release.py` | Remote URLs, catalog merge rules, version compare. |
+
+## Where tests put in fakes
+
+The design passes every outside dependency in as a value. Tests replace these values. (code: worker.ts start; describe.ts DescribeDeps; alerts.ts AlertsDeps)
+
+| Point | Real value | What a test gives |
+|---|---|---|
+| `start(orca, runner, options)` | Orca's worker API, the real voices | A fake Orca object, and a runner that records phrases |
+| `StartOptions.readDetails` | `readDetails` from `details.ts` | A function that returns fixed details |
+| `StartOptions.graceMs`, `settleMs`, `retryMs` | 5000, 1500 and 700 ms | Short times, so tests run fast |
+| `AlertsDeps.now` | `Date.now` | A clock that the test controls |
+| `SpeechRunner` | Piper, `say`, `spd-say` | An object that records calls and ends them on demand |
+| `ReadOptions.db`, `ReadOptions.json` | Orca's store paths | Paths to test files |
+| `createPiper(player, bin, model)` | Real program paths | Small scripts that act like Piper and a player |
+| `removeStaleWavs(dir, now)` | The temporary folder, the clock | A test folder and a fixed time |
+
+## Rules for new tests
+
+- Test the pure modules with plain data. They need no fakes of Orca.
+- Do not call a real voice in `speaker.test.ts`. Use a fake `SpeechRunner`.
+- Put tests for platform paths and real processes in `platform.test.ts`.
+- When Orca changes its store, add a test with the new layout to `details.test.ts`. Keep the tests for the old layouts.
+- A test must not depend on the speakers. Agents run the tests, and they cannot hear.
+
+Next: [Decision records](../decisions/README.md)

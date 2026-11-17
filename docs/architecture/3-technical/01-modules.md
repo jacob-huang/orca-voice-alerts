@@ -1,0 +1,97 @@
+# Modules
+
+Level 3, technical. For developers who change code. This page shows each source module, what it exports, and what it imports.
+
+## Import graph
+
+```mermaid
+flowchart TD
+  worker["src/worker.ts<br/>Event intake, Controls, Settings"]
+  alerts["src/alerts.ts<br/>Alert decider"]
+  describe["src/describe.ts<br/>Sentence builder, Detail lookup"]
+  details["src/details.ts<br/>Detail lookup"]
+  message["src/message.ts<br/>Sentence builder"]
+  speaker["src/speaker.ts<br/>Speech queue, Voice backends"]
+  orcaapi[["orca/worker<br/>types only"]]
+  node[["node:fs, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
+
+  worker --> alerts
+  worker --> details
+  worker --> describe
+  worker --> speaker
+  worker -.-> orcaapi
+  describe --> message
+  describe -.-> alerts
+  describe -.-> details
+  message -.-> alerts
+  details --> node
+  speaker --> node
+```
+
+Solid arrows import code. Dotted arrows import types only. Test files are not shown.
+
+Only `worker.ts` uses the Orca API. Only `details.ts` and `speaker.ts` use Node.js modules. The other three modules are pure logic. (code: alerts.ts)
+
+## The modules
+
+### `src/worker.ts`
+
+- **Logical parts:** Event intake, Controls, Settings.
+- **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
+- **Job:** connects all other parts to Orca. It registers the event handler and the two commands, and keeps the status bar current.
+- **Tests:** `src/worker.test.ts`.
+
+### `src/alerts.ts`
+
+- **Logical part:** Alert decider.
+- **Exports:** `createAlerts`, `phaseOf`, `nameFromId`, and the types `AgentState`, `AgentStatusEvent`, `AlertKind`.
+- **Job:** keeps the phase of each pane, and starts an alert after the settle delay. See [Alert state machine](../2-logical/03-alert-state-machine.md).
+- **Tests:** `src/alerts.test.ts`.
+
+### `src/describe.ts`
+
+- **Logical parts:** Sentence builder, Detail lookup.
+- **Exports:** `createDescriber`, `isFresh`, and the type `SpokenSettings`.
+- **Job:** collects the sentence parts for one alert. It reads details, retries until they are fresh, remembers titles, and applies the settings.
+- **Tests:** `src/describe.test.ts`.
+
+### `src/details.ts`
+
+- **Logical part:** Detail lookup.
+- **Exports:** `readDetails`, `pickEntry`, `pickDetails`, `questionFrom`, `statusDbPath`, `statusFilePath`, and the type `AgentDetails`.
+- **Job:** reads one pane's entry from Orca's status store. See [Status store](03-status-store.md).
+- **Note:** it loads `node:sqlite` only when the database exists. Thus a Node.js runtime without `node:sqlite` still starts. (code: details.ts readDbEntry)
+- **Tests:** `src/details.test.ts`.
+
+### `src/message.ts`
+
+- **Logical part:** Sentence builder.
+- **Exports:** `compose`, `firstSentence`, `speakableQuestion`, `cleanTitle`, `agentLabel`, `clockTime`.
+- **Job:** turns raw text into words that are safe and clear to speak, and puts the parts into one sentence.
+- **Tests:** `src/message.test.ts`.
+
+### `src/speaker.ts`
+
+- **Logical parts:** Speech queue, Voice backends.
+- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
+- **Job:** speaks one sentence at a time, through Piper or the backup voice. See [Speech pipeline](04-speech-pipeline.md).
+- **Tests:** `src/speaker.test.ts`, `src/platform.test.ts`.
+
+## Other files
+
+| File | Job |
+|---|---|
+| `orca-plugin.json` | The manifest: name, version, access, commands, status bar item, settings. See [Orca integration](02-orca-integration.md). |
+| `orca-catalog.json` | The catalog that Orca installs and updates from. The release script writes it. |
+| `scripts/release.py` | Makes a release. See [Release and update](06-release-and-update.md). |
+| `scripts/test_release.py` | Tests for the release script. |
+| `tsconfig.json` | Type-checking only. It extends the types that `orca plugin types` writes to `.orca/`. |
+
+## Rules for changes
+
+- Keep Orca calls in `worker.ts`. Pass them into other modules as functions, so tests can replace them.
+- Keep process and file access in `details.ts` and `speaker.ts`.
+- Add no build step. Orca [transpiles](../glossary.md#transpile) the TypeScript when it loads `src/worker.ts`. See decision [0010](../decisions/0010-no-build-step.md).
+- The plugin uses only Node.js built-in modules today. A package would need an install step that the repository does not have.
+
+Next: [Orca integration](02-orca-integration.md)
