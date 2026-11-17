@@ -18,7 +18,8 @@ To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md).
 
 Limits:
 
-- The agent type and What come from Orca's internal `agent-hooks/last-status.json`, which is undocumented and could change. If it does, those parts are dropped and the alert still plays.
+- The agent type and What come from Orca's internal status store, which is undocumented and could change: the SQLite database `agent-hooks/last-status.db` from Orca 1.4.261, or `agent-hooks/last-status.json` before it. If it changes, those parts are dropped and the alert still plays. RUNBOOK.md has a check to run after each Orca upgrade.
+- On Orca 1.4.261, What is usually left out. Orca saves its status database only every few minutes, so at alert time it holds an earlier turn, and the plugin will not read out a stale message. The agent type is still spoken.
 - What is the first useful sentence of the agent's last message, the question it asked, or the tool it wants to use. It is read aloud, so anyone nearby hears it, and spoken sentences are written to the plugin log. "Say what happened" in Settings turns it off.
 - Tool input is never read, and messages containing long key-like strings have their What dropped. That is a safeguard, not a guarantee against speaking something sensitive.
 - Two agents with the same title and type in one workspace sound alike.

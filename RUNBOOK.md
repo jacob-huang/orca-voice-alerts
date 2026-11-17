@@ -157,6 +157,71 @@ It stays silent when the person stops an agent themselves. The status bar item m
 
 To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin dev reload . --json`.
 
+## After upgrading Orca
+
+The agent type and What come from Orca's own status store, which is undocumented and can change in any release. Orca 1.4.261 and later keep it in the SQLite database `agent-hooks/last-status.db`, with one row per pane keyed `entry`, a NUL byte, then the pane key. Earlier versions wrote `agent-hooks/last-status.json`. The plugin reads the database when it exists, else the JSON file.
+
+Run this check after every Orca upgrade. It opens the database read-only and prints field names and counts only, never message text.
+
+```sh
+orca --version
+python3 - <<'EOF'
+import json, os, platform, sqlite3
+base = os.path.expanduser('~/Library/Application Support/orca' if platform.system() == 'Darwin' else '~/.config/orca')
+hooks = os.path.join(base, 'agent-hooks')
+db_path, json_path = os.path.join(hooks, 'last-status.db'), os.path.join(hooks, 'last-status.json')
+
+def fail(why):
+    print('FAIL:', why)
+    raise SystemExit(1)
+
+try:
+    if os.path.exists(db_path):
+        print('reading', db_path)
+        db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+        rows = db.execute("SELECT key, value FROM rows WHERE key LIKE 'entry' || char(0) || '%'").fetchall()
+        entries = {key.split('\0', 1)[1]: json.loads(value) for key, value in rows}
+    elif os.path.exists(json_path):
+        print('reading', json_path)
+        entries = json.load(open(json_path))['entries']
+    else:
+        others = sorted(n for n in os.listdir(hooks) if n.startswith('last-status')) if os.path.isdir(hooks) else []
+        fail('neither last-status.db nor last-status.json exists' + (f'; Orca now has {", ".join(others)}' if others else ''))
+except Exception as error:
+    fail(f'not the expected layout ({type(error).__name__}: {error})')
+if not isinstance(entries, dict) or not entries:
+    fail('no entries; start an agent, let it finish a turn, and run this again')
+found = {'receivedAt': 0, 'state': 0, 'agentType': 0, 'lastAssistantMessage': 0, 'interactivePrompt': 0, 'toolName': 0}
+for entry in entries.values():
+    payload = entry.get('payload')
+    payload = json.loads(payload) if isinstance(payload, str) else payload or {}
+    found['receivedAt'] += isinstance(entry.get('receivedAt'), (int, float))
+    found['agentType'] += bool(payload.get('agentType') or entry.get('source'))
+    for key in ('state', 'lastAssistantMessage', 'interactivePrompt', 'toolName'):
+        found[key] += key in payload
+print(f'{len(entries)} entries; entries with each field:', found)
+if found['receivedAt'] < len(entries) or found['state'] < len(entries):
+    fail('receivedAt or state is missing, so the plugin treats every entry as stale')
+if not found['agentType'] or not found['lastAssistantMessage']:
+    fail('no entry has an agent type or a last message')
+print('PASS')
+EOF
+```
+
+Passing means it prints `PASS`. `interactivePrompt` and `toolName` show up only after an agent has asked a question or waited on a tool, so a count of 0 for them alone is not a failure.
+
+Then confirm it with a real agent: let one finish a turn, wait 5 seconds, and run:
+
+```sh
+orca plugin logs local.voice-alerts | grep -E 'say:|no fresh details' | tail -3
+```
+
+The last `say:` line should name the agent type, such as `Claude agent`, and there should be no `could not read Orca's status database` line.
+
+**Known limit on Orca 1.4.261:** Orca saves the database in batches, about every 3 minutes, not on each status change. When an alert fires, the database usually still holds an earlier state, so the plugin leaves out What rather than read out an earlier turn's message. The log then shows `no fresh details ... file has working`, and that is expected. The agent type does not go stale, so it is still spoken. What comes back only when Orca puts the agent's last message in the status event, or saves the database on each change. If a later Orca does either, `no fresh details` lines should stop and the What should come back.
+
+On `FAIL`, alerts still play, but they leave out the agent type and What. Tell the person, and do not edit Orca's files. The plugin's reader is `src/details.ts`, and it needs updating to match the new format.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -165,7 +230,7 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin d
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
 | No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Wait 8 seconds and run the whole step 6 block again; it picks a new `paneKey` each run. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
-| Alerts never include the agent type or What | The plugin cannot read Orca's status file, whose format is undocumented. The log says `no fresh details`. Check `~/.config/orca/agent-hooks/last-status.json` exists; on macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/last-status.json`, which is untested. |
+| Alerts never include the agent type or What | The plugin cannot read Orca's status store, whose format is undocumented. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/`, which is untested. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |

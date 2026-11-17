@@ -47,8 +47,15 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     return listed?.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? nameFromId(workspaceId)
   }
 
+  let reportedDbError = false
+  const onDbError = (error: Error) => {
+    // Once is enough to show Orca changed its database; every alert would flood the log.
+    if (!reportedDbError) orca.log(`could not read Orca's status database, so alerts leave out the agent type and What: ${error.message}`)
+    reportedDbError = true
+  }
+
   const describer = createDescriber({
-    readDetails: options.readDetails ?? ((paneKey) => readStatusFile(paneKey)),
+    readDetails: options.readDetails ?? ((paneKey) => readStatusFile(paneKey, { onError: onDbError })),
     workspaceName,
     retryMs: options.retryMs,
     log: (message) => orca.log(message),
