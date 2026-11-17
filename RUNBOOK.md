@@ -1,6 +1,8 @@
 # Runbook: install Voice Alerts on another machine
 
-For an Orca Claude Code agent. Installs the plugin and its Piper voice on this machine, then checks that it speaks. Takes a few minutes; downloads about 300 MB. No root is needed unless step 2 finds missing packages.
+For an Orca Claude Code agent. Installs the plugin and its Piper voice on this machine, then checks that it speaks. Afterwards Orca updates the plugin on its own when a new version is released. Takes a few minutes; downloads about 300 MB. No root is needed unless step 2 finds missing packages.
+
+The plugin comes from `jacob-huang/orca-voice-alerts`, so Orca names it `jacob-huang.voice-alerts`. To install a fork, use the fork's owner and repository everywhere below, with the owner in lower case in the plugin name.
 
 Stop and tell the person if a step fails in a way not covered under Troubleshooting. Do not work around it.
 
@@ -47,17 +49,19 @@ macOS, with [Homebrew](https://brew.sh):
 brew install python gh
 ```
 
-## 3. Get the plugin
+## 3. Let Orca read the repository
 
-The repository is private, so `gh` must be logged in to an account with access (`gh auth status`).
+Orca installs and updates the plugin straight from GitHub with this machine's Git credentials, and never prompts for them. The repository is private, so `gh` must be logged in to an account with access, and Git must ask `gh` for GitHub credentials:
 
 ```sh
-mkdir -p ~/Documents/webapps
-gh repo clone jacob-huang/orca-voice-alerts ~/Documents/webapps/orca-voice-alerts
-cd ~/Documents/webapps/orca-voice-alerts
+gh auth status
+gh repo view jacob-huang/orca-voice-alerts --json name   # fails without access
+gh auth setup-git
 ```
 
-Any folder works. Orca loads the plugin from it, so leave it in place afterwards.
+`gh auth setup-git` adds a GitHub credential helper to the person's global Git config; tell them it did.
+
+No clone is needed: Orca keeps its own copy of the plugin.
 
 ## 4. Install Piper and the voices
 
@@ -81,63 +85,58 @@ if [ "$(uname -s)" = Darwin ]; then afplay /tmp/voice-alerts-check.wav; else pw-
 rm -f /tmp/voice-alerts-check.wav
 ```
 
-## 5. Test and load the plugin
+## 5. Install the plugin
+
+If `orca plugin list` shows `local.voice-alerts`, this machine runs Voice Alerts from a development folder. Remove it first, or every alert is spoken twice. Its settings do not carry over, so tell the person to set them again.
 
 ```sh
-orca plugin validate . --json
-orca plugin test .            # expect every test to pass
-orca plugin dev load . --json
+orca plugin dev unload local.voice-alerts --json   # only if it is listed
 ```
 
-Loading stops with `approval_required` (exit 3), which is expected. It prints what the plugin may do and an `approvalFingerprint` for this machine:
+Add the repository as a plugin catalog, which is what lets Orca update the plugin when a new version is released:
+
+```sh
+orca plugin catalog add jacob-huang/orca-voice-alerts --json
+```
+
+It stops with `approval_required` (exit 3), which is expected, because a catalog decides which repository Orca installs and updates plugins from. Show the person the repository it names. If they accept, run the same command again with `--approve <fingerprint>`, using the fingerprint Orca printed, never one from anywhere else.
+
+Then install the plugin from it:
+
+```sh
+orca plugin install jacob-huang.voice-alerts --json
+```
+
+This also stops with `approval_required` (exit 3). It prints what the plugin may do and an `approvalFingerprint` for this machine:
 
 - runs its own code as a Node process under the person's account
 - reads agent status, and workspace names and terminals
 - reads and changes its own settings
 
-Show the person this list. If they asked for this install and accept it, run the command again with the fingerprint Orca printed, never one from anywhere else:
+Show the person this list. If they asked for this install and accept it, run the command again with `--approve <fingerprint>`, again using only the fingerprint Orca printed.
 
-```sh
-orca plugin dev load . --approve <fingerprint> --json
-```
+Install by that name, not as `orca plugin install jacob-huang/orca-voice-alerts`: a direct Git install works, but Orca never updates it on its own.
 
-`plugin_system_disabled` means the person must click **Turn on plugins** in Settings → Plugins.
+- `plugin_system_disabled`: the person must click **Turn on plugins** in Settings → Plugins.
+- `git_auth_failed`: Git on this machine cannot read the repository. Repeat step 3.
+- The catalog lists no Voice Alerts, or install cannot find it: nothing has been released yet. Someone with the repository must run `scripts/release.py` (see README.md).
 
 ## 6. Verify it speaks
 
-Wait 6 seconds after loading, because alerts stay quiet for the first 5. Then fire a fake agent going from working to blocked:
+Ask the person to run **Voice Alerts: Say a test phrase** from Orca's command palette. Then:
 
 ```sh
-WS=$(orca worktree current --json 2>/dev/null | python3 -c "
-import sys, json
-try:
-    r = json.load(sys.stdin)['result']
-    print(json.dumps((r.get('worktree') or r)['id']))
-except Exception:
-    print('null')
-")
-# A new pane each run: the plugin stays quiet when a pane it knows repeats its state.
-PANE="probe:$(date +%s)"
-for s in working blocked; do
-  orca plugin dev emit . agent.status.changed \
-    --data "{\"workspaceId\":$WS,\"paneKey\":\"$PANE\",\"state\":\"$s\",\"receivedAt\":$(date +%s)000}" --json
-done
-```
-
-Outside an Orca workspace `WS` is `null`, and it says "An agent" instead of naming a workspace. That still passes.
-
-After about 4 seconds:
-
-```sh
-orca plugin logs local.voice-alerts | grep -E 'say:|failed' | tail -5
+orca plugin logs jacob-huang.voice-alerts | grep -E 'say:|failed' | tail -5
 ```
 
 Passing means all of these:
 
-1. The log shows a `say:` line ending in `needs input.`, such as `say: 2:41 PM. Agent in webapps needs input.` The fake event has no agent behind it, so no type, title or What is expected.
+1. The log shows `say: Voice alerts are working`.
 2. The log has no `Piper failed` or `speech failed` line.
 3. The status bar shows **Voice on**.
 4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
+
+Also tell the person that when your turn ends, the plugin should announce it, such as "Claude agent, in webapps, finished". Hearing that confirms that real alerts work too.
 
 ## Using it
 
@@ -155,7 +154,19 @@ It stays silent when the person stops an agent themselves. The status bar item m
 
 **Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 
-To change voice, edit `PIPER_MODEL` in `src/speaker.ts`, then run `orca plugin dev reload . --json`.
+To change voice, edit `PIPER_MODEL` in `src/speaker.ts` and release a new version (see README.md). Every machine then picks it up.
+
+## Updates
+
+Orca updates the plugin on its own, as long as its plugin updates are left on automatic, the default. It checks its catalogs when it starts and every 6 hours, and installs a release once the release has been listed for 12 hours, a wait Orca applies to every catalog except its official one. So a new release reaches a machine within about 18 hours.
+
+An update that asks for no new access keeps the person's approval. One that asks for more (a new capability, command or status bar item, or a higher execution level) is held: Orca leaves the running version alone and shows the update in Settings → Plugins for the person to review.
+
+To update right away, which also shows the approval a held update needs:
+
+```sh
+orca plugin update jacob-huang.voice-alerts --json
+```
 
 ## After upgrading Orca
 
@@ -213,7 +224,7 @@ Passing means it prints `PASS`. `interactivePrompt` and `toolName` show up only 
 Then confirm it with a real agent: let one finish a turn, wait 5 seconds, and run:
 
 ```sh
-orca plugin logs local.voice-alerts | grep -E 'say:|no fresh details' | tail -3
+orca plugin logs jacob-huang.voice-alerts | grep -E 'say:|no fresh details' | tail -3
 ```
 
 The last `say:` line should name the agent type, such as `Claude agent`, and there should be no `could not read Orca's status database` line.
@@ -228,17 +239,20 @@ On `FAIL`, alerts still play, but they leave out the agent type and What. Tell t
 |---|---|
 | Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. |
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
-| No `say:` line after the fake events | Fired within 5 seconds of loading, or of changing any file in the plugin folder (including `git pull`), which restarts the worker. Wait 8 seconds and run the whole step 6 block again; it picks a new `paneKey` each run. |
+| No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |
+| A new release has not arrived | Orca waits 12 hours after it first sees a release, and checks every 6 hours. Run `orca plugin update jacob-huang.voice-alerts --json` to update now. If it stops with `approval_required`, the release asks for more access: show the person what it lists before approving. `git_auth_failed` means repeat step 3. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
 | Alerts never include the agent type or What | The plugin cannot read Orca's status store, whose format is undocumented. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin assumes `~/Library/Application Support/orca/agent-hooks/`, which is untested. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
-| Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the load in step 5 if it is gone. |
+| Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the install in step 5 if it is gone. |
 | Worker's `spd-say` hangs until a 5 minute timeout | Orca starts workers with a reduced environment. `speechEnv()` in `src/speaker.ts` already sets `XDG_RUNTIME_DIR`; check it is still there. |
 
 ## Remove it
 
 ```sh
-orca plugin dev unload local.voice-alerts --json
+orca plugin uninstall jacob-huang.voice-alerts --json
+orca plugin catalog list --json    # find the Voice Alerts catalog's id
+orca plugin catalog rm <id> --json
 rm -rf ~/.local/share/piper    # only if nothing else uses Piper
 ```

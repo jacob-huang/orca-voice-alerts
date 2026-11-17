@@ -10,7 +10,7 @@ Linux and macOS. Speaks with [Piper](https://github.com/OHF-voice/piper1-gpl), p
 
 macOS support has only been tested with stand-ins for its commands, not on a real Mac.
 
-To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md).
+To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). Orca then updates it on its own: a new release reaches each machine within about 18 hours, and one that asks for more access waits for approval in Settings → Plugins.
 
 - **Mute:** the status bar item mutes and stops speech. Plugin shortcuts do not fire while a terminal has focus, so it has no shortcut.
 - **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, and the rate.
@@ -28,6 +28,25 @@ Limits:
 
 ```sh
 orca plugin test .
+python3 -m unittest discover -s scripts   # the release script's tests
 orca plugin validate .
 orca plugin dev watch .   # loads this folder into Orca; Ctrl-C unloads it
 ```
+
+On a machine that also has the installed plugin, disable it while developing (`orca plugin disable jacob-huang.voice-alerts`), or each alert is spoken twice. Enabling it again asks for approval again.
+
+## Release
+
+```sh
+python3 scripts/release.py 0.2.0
+```
+
+It runs the tests, sets `version` in `orca-plugin.json`, commits and tags `v0.2.0`, and adds the release to `orca-catalog.json` in a second commit. Then it pushes both commits and the tag together, and creates the GitHub release. Run it in an Orca terminal (elsewhere, set `ORCA_CLI` to Orca's CLI), with a clean tree, on the branch Orca installs from (`main`). If anything fails before the push, it puts the branch back as it was. `--no-push` stops before pushing.
+
+Orca installs from `orca-catalog.json`, not from GitHub releases: each machine that added this repository as a catalog installs the newest release listed there. Releases stay listed, newest first, so an Orca too old for the newest can still install an earlier one.
+
+### Forks and copies
+
+`orca-catalog.json` names whatever repository `origin` points to when the release script runs. In a fork, or a copy pushed to another host, the first release rewrites it to name the fork. It keeps earlier releases whose commits the fork has. Then install from the fork, following RUNBOOK.md with its owner and repository: `orca plugin catalog add <owner>/<repo>` and `orca plugin install <owner>.voice-alerts`, with the owner in lower case. Releasing from a branch other than `main` also needs `--ref <branch>` on `catalog add`.
+
+Keep `orca-catalog.json` out of pull requests to the repository you forked, since your copy names your fork.

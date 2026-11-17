@@ -101,6 +101,8 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   })
 
   orca.commands.register('voice-alerts.test', () => {
+    // Logged like alerts, so an installed copy, which `orca plugin dev emit` cannot reach, can be checked.
+    orca.log('say: Voice alerts are working')
     speaker.say('Voice alerts are working')
     return 'Saying a test phrase'
   })

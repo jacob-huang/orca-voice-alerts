@@ -48,6 +48,7 @@ test('the test command speaks', async () => {
   await worker.command('voice-alerts.test')
   await new Promise((resolve) => setTimeout(resolve, 5))
   assert.deepEqual(runner.said, ['Voice alerts are working'])
+  assert.ok(worker.logs.includes('say: Voice alerts are working'))
 })
 
 test('a real event produces the full sentence through the worker', async () => {
