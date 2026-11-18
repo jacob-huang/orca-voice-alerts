@@ -161,7 +161,7 @@ To change voice, edit `PIPER_MODEL` in `src/speaker.ts` and release a new versio
 
 Orca updates the plugin on its own, as long as its plugin updates are left on automatic, the default. It checks its catalogs when it starts and every 6 hours, and installs a release once the release has been listed for 12 hours, a wait Orca applies to every catalog except its official one. So a new release reaches a machine within about 18 hours.
 
-An update that asks for no new access keeps the person's approval. One that asks for more (a new capability, command or status bar item, or a higher execution level) is held: Orca leaves the running version alone and shows the update in Settings → Plugins for the person to review.
+An update that asks for no new access keeps the person's approval. One that asks for more (a new capability, command, status bar item or setting, or a higher execution level) is held: Orca leaves the running version alone and shows the update in Settings → Plugins for the person to review.
 
 To update right away, which also shows the approval a held update needs:
 

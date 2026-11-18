@@ -70,6 +70,6 @@ For when Orca checks and installs, see [RUNBOOK.md, Updates](../../../RUNBOOK.md
 
 - Release only from `main`, the branch that the catalog names.
 - Do not edit `orca-catalog.json` by hand. The script writes it.
-- A change to access, commands or the status bar item makes the update wait for approval on every machine. Plan such changes with care.
+- A change to access, commands, the status bar item or the settings makes every machine wait for approval. Plan such changes with care.
 
 Next: [Testing](07-testing.md)

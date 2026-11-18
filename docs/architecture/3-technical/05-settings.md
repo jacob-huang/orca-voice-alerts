@@ -34,7 +34,9 @@ No setting turns off the Where part or the How part.
 3. Pass its value into the pure modules as data, not as an Orca call.
 4. Add a test that changes it.
 
-A new setting adds no access. Thus an update with it keeps the person's approval. (see RUNBOOK.md, Updates)
+Orca counts a new setting as more access. Thus an update with a new setting waits on every machine until the person approves it. Orca 1.4.261 held the 0.3.0 update for the reason "new settings". (observed: Orca 1.4.261, 2026-11-17; see RUNBOOK.md, Updates)
+
+Plan new settings with care. If possible, put several new settings into one release, so people approve only once.
 
 For a complete procedure, see [Add or change an alert](../guides/add-or-change-an-alert.md).
 

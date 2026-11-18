@@ -19,7 +19,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `contributes.settings` | 10 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own` | The access that the person approves. |
 
-An update that asks for more access waits for the person to approve it. More access means a new capability, command or status bar item, or a higher execution level. (see RUNBOOK.md, Updates)
+An update that asks for more access waits for the person to approve it. More access means a new capability, command, status bar item or setting, or a higher execution level. (observed: Orca 1.4.261, 2026-11-17) (see RUNBOOK.md, Updates)
 
 ## Worker life cycle
 

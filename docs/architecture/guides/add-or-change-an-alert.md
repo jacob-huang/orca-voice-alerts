@@ -22,7 +22,7 @@ A sentence part is one more piece of the sentence, such as a new fact about the 
 6. Keep the fixed form. Put the new part where the sentence stays correct when the part is empty.
 7. If the part holds agent text, clean it in `src/message.ts`. Use the private `speakable` and `looksSecret`, as `speakableQuestion` does.
 8. Add tests to `src/message.test.ts` for the part when it is present, and when it is empty.
-9. Add a setting such as `speakX` to `contributes.settings` in `orca-plugin.json`, with the default `true`.
+9. Add a setting such as `speakX` to `contributes.settings` in `orca-plugin.json`, with the default `true`. A new setting makes every machine approve the update. See [Settings](../3-technical/05-settings.md#rules-for-a-new-setting).
 10. Add the setting to `SpokenSettings` in `src/describe.ts`, and read it in the `settings` function in `src/worker.ts`.
 11. Fill in the part in `describe`, in `src/describe.ts`. Use only fresh details if the part can change from turn to turn.
 12. Add a test to `src/describe.test.ts` that turns the setting off and checks that the part is gone.
