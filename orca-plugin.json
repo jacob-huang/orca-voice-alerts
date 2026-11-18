@@ -97,6 +97,15 @@
         "default": 0,
         "minimum": -100,
         "maximum": 100
+      },
+      {
+        "key": "volume",
+        "title": "Volume",
+        "description": "From 0 (silent) to 100 (normal). Changes only Voice Alerts, not the system volume.",
+        "type": "integer",
+        "default": 100,
+        "minimum": 0,
+        "maximum": 100
       }
     ]
   },

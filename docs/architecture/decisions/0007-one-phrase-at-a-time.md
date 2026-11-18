@@ -26,6 +26,6 @@ Alerts can pile up when many agents stop at almost the same time. With speech-di
 - (code: speaker.ts), with the comment "speech-dispatcher would otherwise let a new message cut off the last".
 - (code: speaker.ts createSpeaker), with the comment "Stale news is worse than missed news: when alerts pile up, keep the latest."
 - (code: speaker.ts SPEAK_TIMEOUT_MS), with the comment "nothing cuts a long message short".
-- Tests "speaks one at a time, in order, at the set rate" and "a full queue drops the oldest waiting phrase" in `src/speaker.test.ts`.
+- Tests "speaks one at a time, in order, at the set rate and volume" and "a full queue drops the oldest waiting phrase" in `src/speaker.test.ts`.
 - Commit `48ae20a`, 2026-11-06.
 - Commit `d6e484a`, 2026-11-06: "Raise the per-phrase timeout to 5 minutes so a long sentence is not killed and replayed in the backup voice."

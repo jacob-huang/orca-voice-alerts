@@ -23,18 +23,19 @@ The plugin uses one model on every machine. The path is fixed in the code.
 A speech backend is a new program that turns text into sound.
 
 1. Write a function that returns a `SpeechRunner`, in `src/speaker.ts`.
-2. In `speak(text, rate, done)`, start the program with `execFile`. Never use a shell.
+2. In `speak(text, { rate, volume }, done)`, start the program with `execFile`. Never use a shell.
 3. Give the program the time limit `SPEAK_TIMEOUT_MS`.
 4. If the program uses the sound server on Linux, pass `env: speechEnv()`.
 5. Give the text as one argument, or on stdin. Each sentence starts with the time or a word, so it cannot become a flag.
 6. Map the rate setting, -100 to 100, to the program's own unit. Add a function such as `wordsPerMinute`, and a test for its range.
-7. Return `{ cancel }`. `cancel` must stop the sound at once.
-8. Fill in `cancelAll` if the program can keep sound in its own queue. Otherwise leave it empty.
-9. Call `done(error)` exactly once, with `null` on success.
-10. Use the new runner in `runnersFor`, as the primary voice or as the backup voice.
-11. Add tests to `src/platform.test.ts`. Use a small shell script that acts like the program, as the Piper tests do.
-12. Add tests to `src/speaker.test.ts` if the fallback or the queue changes.
-13. Run `orca plugin test .`, then listen to the test phrase.
+7. Map the volume setting, 0 to 100, to the program's own option. Pass no option at 100, as the other voices do.
+8. Return `{ cancel }`. `cancel` must stop the sound at once.
+9. Fill in `cancelAll` if the program can keep sound in its own queue. Otherwise leave it empty.
+10. Call `done(error)` exactly once, with `null` on success.
+11. Use the new runner in `runnersFor`, as the primary voice or as the backup voice.
+12. Add tests to `src/platform.test.ts`. Use a small shell script that acts like the program, as the Piper tests do.
+13. Add tests to `src/speaker.test.ts` if the fallback or the queue changes.
+14. Run `orca plugin test .`, then listen to the test phrase.
 
 ## Rules to keep
 

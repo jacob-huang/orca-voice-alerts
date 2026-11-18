@@ -28,7 +28,10 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   let reportedFailure = false
   const speaker = createSpeaker({
     runner,
-    rate: async () => Number((await readSettings()).rate ?? 0),
+    voice: async () => {
+      const settings = await readSettings()
+      return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100) }
+    },
     onError: (error) => {
       // Alerts someone relies on must not fail silently: say so once on screen, then only log.
       orca.log(`speech failed: ${error.message}`)

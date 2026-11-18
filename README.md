@@ -13,7 +13,7 @@ macOS support has been installed and heard on one real Mac: macOS 26.7 on Apple 
 To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). Orca then updates it on its own: a new release reaches each machine within about 18 hours, and one that asks for more access waits for approval in Settings → Plugins.
 
 - **Mute:** the status bar item mutes and stops speech. Plugin shortcuts do not fire while a terminal has focus, so it has no shortcut.
-- **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, and the rate.
+- **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, the rate, and the volume of the alerts.
 - **Test:** run "Voice Alerts: Say a test phrase": with focus outside the terminal, press Ctrl+K on Linux or Cmd+J on macOS and type "Voice Alerts". Settings → Keyboard Shortcuts shows the key for **Switch worktree** elsewhere.
 
 Limits:
@@ -24,6 +24,7 @@ Limits:
 - What is the first useful sentence of the agent's last message, the question it asked, or the tool it wants to use. It is read aloud, so anyone nearby hears it, and spoken sentences are written to the plugin log. "Say what happened" in Settings turns it off.
 - Tool input is never read, and messages containing long key-like strings have their What dropped. That is a safeguard, not a guarantee against speaking something sensitive.
 - Two agents with the same title and type in one workspace sound alike.
+- The volume setting on Linux is tested with stand-in commands only, not heard on a real machine.
 
 ## Develop
 

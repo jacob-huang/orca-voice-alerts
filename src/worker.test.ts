@@ -1,6 +1,6 @@
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import { start } from './worker'
-import type { SpeechRunner } from './speaker'
+import type { SpeechRunner, Voice } from './speaker'
 
 const capabilities = ['agent:read', 'workspace:read', 'settings:own']
 
@@ -15,12 +15,14 @@ function mountWith(runner: SpeechRunner, settings: Record<string, boolean | numb
   }).then((worker) => ({ worker, host }))
 }
 
-const silent = (): SpeechRunner & { cancels: number; said: string[] } => {
+const silent = (): SpeechRunner & { cancels: number; said: string[]; voices: Voice[] } => {
   const runner = {
     cancels: 0,
     said: [] as string[],
-    speak(text: string, _rate: number, done: (error: Error | null) => void) {
+    voices: [] as Voice[],
+    speak(text: string, voice: Voice, done: (error: Error | null) => void) {
       runner.said.push(text)
+      runner.voices.push(voice)
       done(null)
       return { cancel: () => {} }
     },
@@ -49,6 +51,18 @@ test('the test command speaks', async () => {
   await new Promise((resolve) => setTimeout(resolve, 5))
   assert.deepEqual(runner.said, ['Voice alerts are working'])
   assert.ok(worker.logs.includes('say: Voice alerts are working'))
+})
+
+test('the rate and volume settings reach the voice, with normal volume by default', async () => {
+  const runner = silent()
+  const { worker } = await mountWith(runner, { rate: 20, volume: 30 })
+  await worker.command('voice-alerts.test')
+  const plain = silent()
+  const second = await mountWith(plain, {})
+  await second.worker.command('voice-alerts.test')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.deepEqual(runner.voices, [{ rate: 20, volume: 30 }])
+  assert.deepEqual(plain.voices, [{ rate: 0, volume: 100 }])
 })
 
 test('a real event produces the full sentence through the worker', async () => {

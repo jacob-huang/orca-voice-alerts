@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, ut
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, test } from 'orca/testing'
-import { createMacSay, createPiper, removeStaleWavs, runnersFor, spdSay, wordsPerMinute, type SpeechRunner } from './speaker'
+import { createMacSay, createPiper, createSpdSay, removeStaleWavs, runnersFor, spdSay, wordsPerMinute, type SpeechRunner } from './speaker'
 
 function stub(dir: string, name: string, body: string): string {
   const path = join(dir, name)
@@ -12,8 +12,8 @@ function stub(dir: string, name: string, body: string): string {
   return path
 }
 
-const run = (runner: SpeechRunner, text: string, rate = 0) =>
-  new Promise<Error | null>((resolve) => void runner.speak(text, rate, resolve))
+const run = (runner: SpeechRunner, text: string, rate = 0, volume = 100) =>
+  new Promise<Error | null>((resolve) => void runner.speak(text, { rate, volume }, resolve))
 
 const dirs: string[] = []
 afterEach(() => {
@@ -68,12 +68,44 @@ test('say gets the rate as words per minute and the text as one argument', async
   assert.equal(readFileSync(log, 'utf8'), '-r|88|Agent in my project finished|')
 })
 
+test('the player gets no volume option at 100, and its own option below it', async () => {
+  const { dir, log, piper } = setup()
+  const player = stub(dir, 'player', `printf '%s|' "$@" | sed 's/[^|]*voice-alerts-[^|]*/WAV/' >> "${log}.args"; echo >> "${log}.args"`)
+  await run(createPiper(player, piper, 'model'), 'x', 0, 100)
+  await run(createPiper(player, piper, 'model'), 'x', 0, 40)
+  await run(createPiper(player, piper, 'model', '--volume'), 'x', 0, 40)
+  assert.deepEqual(readFileSync(`${log}.args`, 'utf8').trim().split('\n'), ['WAV|', '-v|0.4|WAV|', '--volume|0.4|WAV|'])
+})
+
+test('macOS and Linux players use their own volume option', () => {
+  assert.equal(runnersFor('darwin').volumeFlag, '-v')
+  assert.equal(runnersFor('linux').volumeFlag, '--volume')
+})
+
+test('say gets the volume as an embedded command, and nothing at 100', async () => {
+  const { dir, log } = setup()
+  const say = stub(dir, 'say', `printf '%s|' "$@" > "${log}"`)
+  assert.equal(await run(createMacSay(say), 'Agent in my project finished', 0, 40), null)
+  assert.equal(readFileSync(log, 'utf8'), '-r|175|[[volm 0.4]] Agent in my project finished|')
+  assert.equal(await run(createMacSay(say), 'Agent in my project finished', 0, 100), null)
+  assert.equal(readFileSync(log, 'utf8'), '-r|175|Agent in my project finished|')
+})
+
+test('spd-say gets the volume as -i, and nothing at 100', async () => {
+  const { dir, log } = setup()
+  const spd = stub(dir, 'spd-say', `printf '%s|' "$@" > "${log}"`)
+  assert.equal(await run(createSpdSay(spd), 'Agent in home failed', 0, 40), null)
+  assert.equal(readFileSync(log, 'utf8'), '--wait|--rate|0|-i|-60|Agent in home failed|')
+  assert.equal(await run(createSpdSay(spd), 'Agent in home failed', 0, 100), null)
+  assert.equal(readFileSync(log, 'utf8'), '--wait|--rate|0|Agent in home failed|')
+})
+
 test('cancelling say stops the process', async () => {
   const { dir } = setup()
   const say = stub(dir, 'say', 'exec sleep 30')
   const started = Date.now()
   const result = new Promise<Error | null>((resolve) => {
-    const handle = createMacSay(say).speak('x', 0, resolve)
+    const handle = createMacSay(say).speak('x', { rate: 0, volume: 100 }, resolve)
     setTimeout(() => handle.cancel(), 50)
   })
   assert.ok(await result)

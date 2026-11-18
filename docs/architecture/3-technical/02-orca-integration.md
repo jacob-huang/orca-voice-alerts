@@ -16,7 +16,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `contributes.events` | `agent.status.changed` | The event that the worker gets. |
 | `contributes.commands` | `voice-alerts.toggle-mute`, `voice-alerts.test` | The two commands in Orca's command palette. |
 | `contributes.statusBarItems` | `status` | The status bar item. It runs `voice-alerts.toggle-mute` when clicked. |
-| `contributes.settings` | 9 settings | See [Settings](05-settings.md). |
+| `contributes.settings` | 10 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own` | The access that the person approves. |
 
 An update that asks for more access waits for the person to approve it. More access means a new capability, command or status bar item, or a higher execution level. (see RUNBOOK.md, Updates)

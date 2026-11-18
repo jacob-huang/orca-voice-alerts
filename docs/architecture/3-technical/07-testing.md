@@ -12,9 +12,9 @@ For the commands that run the tests, see [README.md, Develop](../../../README.md
 | `src/describe.test.ts` | `describe.ts` | The full sentence, the event time, each setting, freshness, retries, no details, silent stops, questions, approval, remembered titles. |
 | `src/details.test.ts` | `details.ts` | The NUL key, payload as object or text, tool output and questions. Bad files and paths. Database before JSON, JSON fallback, and unreadable or changed databases. |
 | `src/message.test.ts` | `message.ts` | The sentence format, verbs, titles, agent labels, the first sentence, long sentences, paths, links, code, secrets, the clock. |
-| `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, fallback, no fallback after cancel. |
-| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The cleanup of sound files. |
-| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, one real event through the full worker. |
+| `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, the volume scales, fallback, no fallback after cancel. |
+| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The volume option of each player and backup voice. The cleanup of sound files. |
+| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, the rate and volume settings, one real event through the full worker. |
 | `scripts/test_release.py` | `scripts/release.py` | Remote URLs, catalog merge rules, version compare. |
 
 ## Where tests put in fakes

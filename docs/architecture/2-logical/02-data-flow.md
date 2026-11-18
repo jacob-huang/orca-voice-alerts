@@ -38,8 +38,8 @@ sequenceDiagram
   B->>B: make the sentence
   B-->>D: sentence
   D->>Q: sentence, and log "say: ..."
-  Q->>O: settings.get (rate)
-  Q->>V: sentence, rate
+  Q->>O: settings.get (rate, volume)
+  Q->>V: sentence, rate, volume
   V-->>Q: done, or an error
 ```
 
@@ -47,7 +47,7 @@ sequenceDiagram
 
 - **The settle timer.** The Alert decider starts a timer for 1.5 seconds. A new phase for the same pane cancels it. (code: alerts.ts createAlerts)
 - **The detail reads.** The Sentence builder reads once, and then up to 3 more times, 700 ms apart. It stops when the details are fresh. (code: describe.ts createDescriber)
-- **The rate.** The Speech queue reads the rate setting just before it speaks each sentence. (code: speaker.ts createSpeaker)
+- **The rate and the volume.** The Speech queue reads both settings just before it speaks each sentence. (code: speaker.ts createSpeaker)
 
 ## Data items
 

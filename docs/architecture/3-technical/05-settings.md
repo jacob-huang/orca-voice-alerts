@@ -16,7 +16,8 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 | `speakAgentType` | boolean | `true` | Adds the agent type to Who. | `worker.ts` describer `settings` |
 | `speakTitle` | boolean | `true` | Adds the pane title to Who. | `worker.ts` describer `settings` |
 | `speakWhat` | boolean | `true` | Adds the What part. | `worker.ts` describer `settings` |
-| `rate` | integer, -100 to 100 | `0` | Speech rate. See [Speech pipeline](04-speech-pipeline.md#the-rate). | `worker.ts` speaker `rate` |
+| `rate` | integer, -100 to 100 | `0` | Speech rate. See [Speech pipeline](04-speech-pipeline.md#the-rate). | `worker.ts` speaker `voice` |
+| `volume` | integer, 0 to 100 | `100` | Volume of the alerts only, not of the system. See [Speech pipeline](04-speech-pipeline.md#the-volume). | `worker.ts` speaker `voice` |
 
 No setting turns off the Where part or the How part.
 

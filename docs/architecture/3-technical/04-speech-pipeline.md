@@ -12,16 +12,16 @@ sequenceDiagram
   participant A as player
   participant B as backup voice
 
-  Q->>F: speak(text, rate)
+  Q->>F: speak(text, rate and volume)
   F->>P: start with --model, --length-scale, --output_file
   F->>P: text on stdin
   P-->>F: WAV file written
-  F->>A: start with the WAV file
+  F->>A: start with the volume option and the WAV file
   A-->>F: playback done
   F->>F: remove the WAV file
   F-->>Q: done
   Note over F,B: If piper or the player fails
-  F->>B: speak(text, rate)
+  F->>B: speak(text, rate and volume)
   B-->>F: done, or an error
   F-->>Q: done, or an error
 ```
@@ -48,7 +48,7 @@ sequenceDiagram
 `createSpeaker` speaks one sentence at a time, in the order received. (code: speaker.ts createSpeaker)
 
 - **Size:** at most 4 sentences wait. A new sentence then drops the oldest waiting one. The sentence that plays now continues.
-- **Rate:** the queue reads the rate setting just before each sentence.
+- **Rate and volume:** the queue reads both settings just before each sentence. (code: worker.ts start voice)
 - **Errors:** a failed sentence goes to `onError`, and the next sentence starts.
 - **Stop:** `stop()` clears the queue, cancels the sentence that plays, and calls `cancelAll` on the runner. A counter makes sure that late callbacks from the stopped sentence do nothing.
 
@@ -62,9 +62,25 @@ The rate setting goes from -100 (slowest) to 100 (fastest). Each voice gets it i
 | macOS `say` | words per minute | `175 × (1 + rate / 200)`, rounded | 88 | 175 | 263 |
 | `spd-say` | its own rate | the setting as it is | -100 | 0 | 100 |
 
+## The volume
+
+The volume setting goes from 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. Each voice gets it in its own form. (code: speaker.ts playerVolume spdVolume createPiper createMacSay createSpdSay)
+
+| Voice | Option | Formula | At 0 | At 40 | At 100 |
+|---|---|---|---|---|---|
+| `afplay` (macOS) | `-v` | `volume / 100` | 0 | 0.4 | no option |
+| `pw-play` (Linux) | `--volume` | `volume / 100` | 0 | 0.4 | no option |
+| macOS `say` | `[[volm]]` at the start of the text | `volume / 100` | 0 | 0.4 | no command |
+| `spd-say` | `-i` | `volume - 100` | -100 | -60 | no option |
+
+- **At 100, no option is passed.** Thus speech at the default sounds as it did before the setting existed.
+- **Values outside 0 to 100 are held at the nearest end.** A value that is not a number counts as 100, so a bad setting cannot silence alerts.
+- **The system volume still applies.** If the system volume is 0, alerts are silent at any setting.
+- **The Linux options were not heard on a real machine.** The tests check the arguments only. (code: platform.test.ts)
+
 ## Fallback rules
 
-`withFallback` tries the primary voice. If that fails, it tries the backup voice with the same text and rate. (code: speaker.ts withFallback)
+`withFallback` tries the primary voice. If that fails, it tries the backup voice with the same text, rate and volume. (code: speaker.ts withFallback)
 
 - If the primary voice was cancelled, it does not try the backup voice. Thus mute does not start the backup voice.
 - The worker logs the first fallback only. (code: worker.ts activate)

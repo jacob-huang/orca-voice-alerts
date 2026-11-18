@@ -1,14 +1,15 @@
 import { assert, test } from 'orca/testing'
-import { createSpeaker, lengthScale, withFallback, type SpeechRunner } from './speaker'
+import { createSpeaker, lengthScale, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
 
+const NORMAL: Voice = { rate: 0, volume: 100 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 function fakeRunner() {
-  const started: { text: string; rate: number; done: (error: Error | null) => void; cancelled: boolean }[] = []
+  const started: { text: string; voice: Voice; done: (error: Error | null) => void; cancelled: boolean }[] = []
   const state = { cancelAll: 0 }
   const runner: SpeechRunner = {
-    speak(text, rate, done) {
-      const entry = { text, rate, done, cancelled: false }
+    speak(text, voice, done) {
+      const entry = { text, voice, done, cancelled: false }
       started.push(entry)
       return { cancel: () => { entry.cancelled = true } }
     },
@@ -17,14 +18,14 @@ function fakeRunner() {
   return { runner, started, state }
 }
 
-test('speaks one at a time, in order, at the set rate', async () => {
+test('speaks one at a time, in order, at the set rate and volume', async () => {
   const { runner, started } = fakeRunner()
-  const speaker = createSpeaker({ runner, rate: () => 20, onError: () => {} })
+  const speaker = createSpeaker({ runner, voice: () => ({ rate: 20, volume: 40 }), onError: () => {} })
   speaker.say('a')
   speaker.say('b')
   await tick()
   assert.deepEqual(started.map((s) => s.text), ['a'])
-  assert.equal(started[0].rate, 20)
+  assert.deepEqual(started[0].voice, { rate: 20, volume: 40 })
   started[0].done(null)
   await tick()
   assert.deepEqual(started.map((s) => s.text), ['a', 'b'])
@@ -32,7 +33,7 @@ test('speaks one at a time, in order, at the set rate', async () => {
 
 test('a full queue drops the oldest waiting phrase', async () => {
   const { runner, started } = fakeRunner()
-  const speaker = createSpeaker({ runner, rate: () => 0, onError: () => {}, maxQueued: 2 })
+  const speaker = createSpeaker({ runner, voice: () => NORMAL, onError: () => {}, maxQueued: 2 })
   speaker.say('a')
   await tick()
   for (const text of ['b', 'c', 'd']) speaker.say(text)
@@ -45,7 +46,7 @@ test('a full queue drops the oldest waiting phrase', async () => {
 
 test('stop silences what is speaking and clears the queue', async () => {
   const { runner, started, state } = fakeRunner()
-  const speaker = createSpeaker({ runner, rate: () => 0, onError: () => {} })
+  const speaker = createSpeaker({ runner, voice: () => NORMAL, onError: () => {} })
   speaker.say('a')
   await tick()
   speaker.say('b')
@@ -60,7 +61,7 @@ test('stop silences what is speaking and clears the queue', async () => {
 test('a failure is reported and the next phrase still plays', async () => {
   const { runner, started } = fakeRunner()
   const errors: string[] = []
-  const speaker = createSpeaker({ runner, rate: () => 0, onError: (e) => errors.push(e.message) })
+  const speaker = createSpeaker({ runner, voice: () => NORMAL, onError: (e) => errors.push(e.message) })
   speaker.say('a')
   speaker.say('b')
   await tick()
@@ -76,17 +77,37 @@ test('the rate setting maps to Piper length scale, faster being shorter', () => 
   assert.equal(lengthScale(-100), 1.5)
 })
 
+test('the volume setting maps to each program, with 100 as normal', () => {
+  assert.equal(playerVolume(100), 1)
+  assert.equal(playerVolume(40), 0.4)
+  assert.equal(playerVolume(0), 0)
+  assert.equal(spdVolume(100), 0)
+  assert.equal(spdVolume(40), -60)
+  assert.equal(spdVolume(0), -100)
+})
+
+test('a volume outside 0 to 100 is held inside it', () => {
+  assert.equal(playerVolume(150), 1)
+  assert.equal(playerVolume(-5), 0)
+  assert.equal(spdVolume(150), 0)
+})
+
+test('a volume that is not a number counts as normal', () => {
+  assert.equal(playerVolume(Number.NaN), 1)
+  assert.equal(spdVolume(Number.NaN), 0)
+})
+
 test('a failed voice falls back to the backup; a working one does not', async () => {
   const primary = fakeRunner()
   const backup = fakeRunner()
   const fallbacks: string[] = []
   const runner = withFallback(primary.runner, backup.runner, (e) => fallbacks.push(e.message))
   const results: (Error | null)[] = []
-  runner.speak('a', 0, (e) => results.push(e))
+  runner.speak('a', NORMAL, (e) => results.push(e))
   primary.started[0].done(null)
   assert.deepEqual(results, [null])
   assert.equal(backup.started.length, 0)
-  runner.speak('b', 0, (e) => results.push(e))
+  runner.speak('b', NORMAL, (e) => results.push(e))
   primary.started[1].done(new Error('no piper'))
   assert.deepEqual(fallbacks, ['no piper'])
   assert.deepEqual(backup.started.map((s) => s.text), ['b'])
@@ -98,7 +119,7 @@ test('cancelling does not fall back, so stop stays silent', () => {
   const primary = fakeRunner()
   const backup = fakeRunner()
   const results: (Error | null)[] = []
-  const handle = withFallback(primary.runner, backup.runner, () => {}).speak('a', 0, (e) => results.push(e))
+  const handle = withFallback(primary.runner, backup.runner, () => {}).speak('a', NORMAL, (e) => results.push(e))
   handle.cancel()
   assert.equal(primary.started[0].cancelled, true)
   primary.started[0].done(new Error('killed'))

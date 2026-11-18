@@ -151,7 +151,7 @@ Every alert uses one format, with empty parts dropped: **{When}. {Who}, in {Wher
 | Failed | "2:41 PM. Pi agent, in webapps, failed: Tests could not start." |
 | Nothing else known | "2:41 PM. Agent in orca finished." |
 
-It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the speech rate. Replies are typed, or spoken through Orca's voice dictation.
+It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the speech rate and volume. Replies are typed, or spoken through Orca's voice dictation.
 
 **Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 

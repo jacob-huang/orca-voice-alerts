@@ -104,7 +104,7 @@ The time that a new phase must stay the same before the plugin speaks: 1.5 secon
 
 ### Speech runner
 
-An object that speaks one phrase with a given rate, and can stop it. Each voice is a speech runner. (code: speaker.ts SpeechRunner)
+An object that speaks one phrase with a given rate and volume, and can stop it. Each voice is a speech runner. (code: speaker.ts SpeechRunner)
 
 ### Stale details
 

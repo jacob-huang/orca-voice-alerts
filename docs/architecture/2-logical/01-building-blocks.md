@@ -33,7 +33,7 @@ flowchart LR
   orca -->|"commands"| controls
   controls -->|"stop"| queue
   controls -->|"status bar text"| orca
-  settings -.->|"on or off, parts, rate"| decider
+  settings -.->|"on or off, parts, rate, volume"| decider
   settings -.-> builder
   settings -.-> queue
   orca -.->|"setting values"| settings
