@@ -76,7 +76,7 @@ The volume setting goes from 0 (silent) to 100 (normal). It changes only the ale
 - **At 100, no option is passed.** Thus speech at the default sounds as it did before the setting existed.
 - **Values outside 0 to 100 are held at the nearest end.** A value that is not a number counts as 100, so a bad setting cannot silence alerts.
 - **The system volume still applies.** If the system volume is 0, alerts are silent at any setting.
-- **The Linux options were not heard on a real machine.** The tests check the arguments only. (code: platform.test.ts)
+- **`pw-play --volume` was heard on a real Linux machine.** At 25, Piper's alerts were quieter. `spd-say -i` was not heard; the tests check its arguments only. (code: platform.test.ts)
 
 ## Fallback rules
 

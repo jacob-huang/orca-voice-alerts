@@ -24,7 +24,7 @@ Limits:
 - What is the first useful sentence of the agent's last message, the question it asked, or the tool it wants to use. It is read aloud, so anyone nearby hears it, and spoken sentences are written to the plugin log. "Say what happened" in Settings turns it off.
 - Tool input is never read, and messages containing long key-like strings have their What dropped. That is a safeguard, not a guarantee against speaking something sensitive.
 - Two agents with the same title and type in one workspace sound alike.
-- The volume setting on Linux is tested with stand-in commands only, not heard on a real machine.
+- On Linux the volume setting has been heard with Piper and `pw-play`. The backup voice, `spd-say -i`, is tested with stand-in commands only.
 
 ## Develop
 
