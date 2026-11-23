@@ -1,5 +1,8 @@
 import { assert, test } from 'orca/testing'
-import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createSpeaker, lengthScale, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createSpeaker, lengthScale, missingModel, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
 
 const NORMAL: Voice = { rate: 0, volume: 100 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -156,6 +159,21 @@ test('each voice in the list has its model file, and an unknown name gets the de
   assert.equal(modelFor('../../etc/passwd', '/voices'), fallback)
   assert.equal(modelFor('toString', '/voices'), fallback)
   assert.equal(modelFor(SYSTEM_VOICE, '/voices'), fallback)
+})
+
+test('a voice is missing when its model file is not there; the system voice needs none', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'voice-alerts-test-'))
+  try {
+    writeFileSync(join(dir, 'en_US-ryan-high.onnx'), '')
+    assert.equal(missingModel('ryan', dir), null)
+    assert.equal(missingModel('cori', dir), 'en_GB-cori-high.onnx')
+    // An unknown name speaks with the default voice, so that is the file it needs.
+    assert.equal(missingModel('nobody', dir), null)
+    assert.equal(missingModel(undefined, join(dir, 'absent')), 'en_US-ryan-high.onnx')
+    assert.equal(missingModel(SYSTEM_VOICE, join(dir, 'absent')), null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('the Voice setting in the manifest lists exactly the voices the code knows', async () => {

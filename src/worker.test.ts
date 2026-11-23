@@ -9,7 +9,7 @@ type Listed = { terminalId: string | null; title: string | null; agent: string |
 function mountWith(runner: SpeechRunner, settings: Record<string, boolean | number | string>, options: Parameters<typeof start>[2] = {}, agents: Listed[] = []) {
   const host = mockHost({ capabilities, settings, results: { 'workspace.list': { workspaces: [], truncated: false }, 'agents.list': { agents } } })
   // Goes through start() so the tests never run the real spd-say.
-  const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { hostName: 'devbox1.local', turnRecord: async () => null, ...options }) }
+  const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { hostName: 'devbox1.local', turnRecord: async () => null, missingModel: () => null, ...options }) }
   return mountWorker(module, {
     host,
     events: ['agent.status.changed'],
@@ -151,7 +151,7 @@ test('each machine speaks for itself unless the setting says to speak for others
   const run = async (settings: Record<string, boolean>) => {
     const runner = silent()
     const host = mockHost({ capabilities, settings, results: { 'workspace.list': { workspaces, truncated: false }, 'agents.list': { agents: [] } } })
-    const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { graceMs: 0, settleMs: 1, retryMs: 1, hostName: 'devbox1', readDetails: async () => null, turnRecord: async () => null }) }
+    const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { graceMs: 0, settleMs: 1, retryMs: 1, hostName: 'devbox1', readDetails: async () => null, turnRecord: async () => null, missingModel: () => null }) }
     const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
     const event = { workspaceId: 'r::/srv/orca', workspaceListId: 'list-1', paneKey: 'p1', receivedAt: at, title: 'Login work' }
     await worker.emit('agent.status.changed', { ...event, state: 'working' })
@@ -177,4 +177,34 @@ test('with partly done turned off, the plugin stays silent until the agent compl
   await worker.emit('agent.status.changed', { ...event, state: 'done', mainAgent: { state: 'done', stateStartedAt: at } })
   await new Promise((resolve) => setTimeout(resolve, 40))
   assert.deepEqual(runner.said.map((text) => text.replace(/^2:41\sPM\. /, '')), ['An agent in orca on devbox1 completed. Task: CEO brief.'])
+})
+
+test('a chosen voice that is not downloaded shows Voice missing, until it is there', async () => {
+  const runner = silent()
+  let missing: string | null = 'en_GB-cori-high.onnx'
+  const { worker, host } = await mountWith(runner, { voice: 'cori' }, { missingModel: () => missing })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const shown = () => host.callsOf('statusBar.update').map((call: { text: string }) => call.text)
+  await settle()
+  assert.deepEqual(shown(), ['Voice missing'])
+  assert.ok(host.callsOf('statusBar.update')[0].tooltip.includes('en_GB-cori-high.onnx'))
+
+  // The phrase is still spoken, the log names the file each time, and the status bar is not sent again.
+  await worker.command('voice-alerts.test')
+  await settle()
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(runner.said.length, 2)
+  assert.equal(worker.logs.filter((line: string) => line.startsWith('voice missing: en_GB-cori-high.onnx')).length, 2)
+  assert.deepEqual(shown(), ['Voice missing'])
+
+  // Muting shows the mute, and unmuting brings the warning back.
+  await worker.command('voice-alerts.toggle-mute')
+  await worker.command('voice-alerts.toggle-mute')
+  assert.deepEqual(shown(), ['Voice missing', 'Voice muted', 'Voice missing'])
+
+  missing = null
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(shown(), ['Voice missing', 'Voice muted', 'Voice missing', 'Voice on'])
 })

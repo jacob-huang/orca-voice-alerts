@@ -20,10 +20,11 @@ flowchart TD
 | Failure | The person gets | Log line |
 |---|---|---|
 | Piper, its voice model, or the player fails | The same sentence in the system voice | `Piper failed, using the system voice: <error>`, once only |
+| The chosen Piper voice is not downloaded on this machine | The same sentence in the system voice, and **Voice missing** in the status bar until the voice is there or another is chosen | `voice missing: <model file> is not downloaded on this machine, so the system voice speaks` for each sentence |
 | The system voice also fails | No sound, and **Voice failed** in the status bar | `speech failed: <error>` for each sentence |
 | A process does not end | The process stops after 5 minutes. If it was Piper or its player, the system voice speaks. | the error of the stopped process |
 
-The status bar shows **Voice failed** only once. Mute and unmute clear it. (code: worker.ts start toggle-mute) The next sentence in the queue still plays after a failure. (code: speaker.ts createSpeaker)
+The status bar shows **Voice failed** only once. Mute and unmute clear it. (code: worker.ts start toggle-mute) **Voice missing** is checked at start, on unmute and before each sentence, and it is not shown while the plugin is muted or shows **Voice failed**. (code: worker.ts start showStatus) The next sentence in the queue still plays after a failure. (code: speaker.ts createSpeaker)
 
 ## Details from the status store
 

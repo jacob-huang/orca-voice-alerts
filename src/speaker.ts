@@ -1,9 +1,9 @@
 // Speaks one phrase at a time: speech-dispatcher would otherwise let a new message cut off the last.
 import { execFile, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { lstatSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 /** The rate is -100..100 and the volume 0..100, as the settings give them. The name is a key of the voice list. */
 export type Voice = { rate: number; volume: number; name?: string }
@@ -84,6 +84,16 @@ export function modelFor(name: string | undefined, dir = join(PIPER_HOME, 'voice
   // An own key only: a name such as "toString" must not find something on the object's prototype.
   const known = name !== undefined && Object.hasOwn(PIPER_VOICES, name)
   return join(dir, `${PIPER_VOICES[known ? name : DEFAULT_VOICE]}.onnx`)
+}
+
+/**
+ * The model file that the chosen voice needs and this machine lacks, or null. Voices are downloaded
+ * on each machine, so a voice that a release adds is missing wherever only the plugin was updated.
+ */
+export function missingModel(name: string | undefined, dir?: string): string | null {
+  if (name === SYSTEM_VOICE) return null
+  const model = modelFor(name, dir)
+  return existsSync(model) ? null : basename(model)
 }
 
 /** Maps the -100..100 rate setting to Piper's length scale, where bigger is slower. */

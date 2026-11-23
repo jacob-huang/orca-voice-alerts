@@ -86,7 +86,7 @@ To hear the current voice, run **Voice Alerts: Say a test phrase**: click outsid
 | Amy | Medium | A smaller download |
 | System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |
 
-The choice applies to one machine. A Piper voice must be downloaded on each machine where you choose it. If it is not there, the system voice speaks. [RUNBOOK.md](RUNBOOK.md) has the download command.
+The choice applies to one machine. A Piper voice must be downloaded on each machine where you choose it. If it is not there, the system voice speaks and the status bar shows **Voice missing**. [RUNBOOK.md](RUNBOOK.md) has the download command.
 
 ## Requirements and install
 

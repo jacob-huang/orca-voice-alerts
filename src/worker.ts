@@ -6,11 +6,13 @@ import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
 import { hostLabel } from './message'
 import { readTurnRecord, type TurnRecord } from './transcript'
-import { createSpeaker, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
+import { createSpeaker, missingModel as missingOnDisk, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
   turnRecord?: (sessionId: string, transcriptPath?: string) => Promise<TurnRecord | null>
+  /** The model file that the chosen voice lacks on this machine, or null. Tests set it, to stay off the disk. */
+  missingModel?: (name: string | undefined) => string | null
   /** This machine's name, which tests set. */
   hostName?: string
   graceMs?: number
@@ -23,30 +25,56 @@ const STATUS_ITEM = 'status'
 export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartOptions = {}) {
   const readSettings = async () => (await orca.host.call('settings.get')).settings
 
-  const showMuted = (muted: boolean) =>
-    orca.host.call('statusBar.update', {
-      id: STATUS_ITEM,
-      text: muted ? 'Voice muted' : 'Voice on',
-      tone: muted ? 'warning' : 'neutral',
-      tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
-    })
+  type Settings = Awaited<ReturnType<typeof readSettings>>
+  const voiceName = (settings: Settings) => (typeof settings.voice === 'string' ? settings.voice : undefined)
+  const missingModel = options.missingModel ?? missingOnDisk
+
+  // What the status bar shows now, so that a phrase changes it only when the state changed.
+  let shown: string | undefined
+  const showStatus = async (settings: Settings) => {
+    const muted = settings.muted === true
+    // Muted comes first: the item is the mute switch, and nothing speaks to make the voice matter.
+    const missing = muted ? null : missingModel(voiceName(settings))
+    const state = muted ? 'muted' : missing ? `missing ${missing}` : 'on'
+    if (state === shown) return
+    shown = state
+    await orca.host.call(
+      'statusBar.update',
+      missing
+        ? {
+            id: STATUS_ITEM,
+            text: 'Voice missing',
+            tone: 'warning',
+            tooltip: `Voice Alerts: the chosen voice (${missing}) is not downloaded on this machine, so the system voice speaks. RUNBOOK.md has the download command. Press to mute.`
+          }
+        : {
+            id: STATUS_ITEM,
+            text: muted ? 'Voice muted' : 'Voice on',
+            tone: muted ? 'warning' : 'neutral',
+            tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
+          }
+    )
+  }
 
   let reportedFailure = false
   const speaker = createSpeaker({
     runner,
     voice: async () => {
       const settings = await readSettings()
-      return {
-        rate: Number(settings.rate ?? 0),
-        volume: Number(settings.volume ?? 100),
-        name: typeof settings.voice === 'string' ? settings.voice : undefined
-      }
+      const name = voiceName(settings)
+      const missing = missingModel(name)
+      // Every time, unlike the Piper failure it causes: this line names the fix, and alerts are few.
+      if (missing) orca.log(`voice missing: ${missing} is not downloaded on this machine, so the system voice speaks`)
+      // Voice failed stays until mute and unmute clear it. A status bar that fails must not cost the phrase.
+      if (!reportedFailure) await showStatus(settings).catch(() => {})
+      return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100), name }
     },
     onError: (error) => {
       // Alerts someone relies on must not fail silently: say so once on screen, then only log.
       orca.log(`speech failed: ${error.message}`)
       if (reportedFailure) return
       reportedFailure = true
+      shown = 'failed'
       void orca.host
         .call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: error.message })
         .catch(() => {})
@@ -135,7 +163,8 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     await orca.host.call('settings.set', { key: 'muted', value: muted })
     if (muted) speaker.stop()
     reportedFailure = false
-    await showMuted(muted)
+    shown = undefined
+    await showStatus({ ...(await readSettings()), muted })
     return muted ? 'Voice alerts muted' : 'Voice alerts on'
   })
 
@@ -147,7 +176,7 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   })
 
   void readSettings()
-    .then((settings) => showMuted(settings.muted === true))
+    .then(showStatus)
     .catch((error) => orca.log(`could not read settings: ${String(error)}`))
 
   return () => {

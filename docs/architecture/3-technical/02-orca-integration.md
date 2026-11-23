@@ -54,7 +54,7 @@ These are all the calls that the worker makes. (code: worker.ts start)
 | `orca.commands.register` | At start | Adds the mute command and the test command. |
 | `orca.host.call("settings.get")` | At start, before each alert, each sentence, and each mute | Reads the current settings. |
 | `orca.host.call("settings.set")` | On mute or unmute | Writes the `muted` setting. |
-| `orca.host.call("statusBar.update")` | At start, on mute, and on the first speech failure | Shows **Voice on**, **Voice muted** or **Voice failed**. |
+| `orca.host.call("statusBar.update")` | At start, on mute, on the first speech failure, and before a sentence when the state changed | Shows **Voice on**, **Voice muted**, **Voice missing** or **Voice failed**. |
 | `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name and its host. |
 | `orca.host.call("agents.list")` | Before each alert whose event has a terminal id or a session id | Finds the agent type and the title of a dispatched task. |
 | `orca.api` | Before each `agents.list` call | Tells if the call can name a workspace. |
