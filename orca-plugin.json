@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "voice-alerts",
   "name": "Voice Alerts",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
   "engines": {
     "orca": ">=1.4.272"
