@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "voice-alerts",
   "name": "Voice Alerts",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
   "engines": {
     "orca": ">=1.4.272"
@@ -116,8 +116,24 @@
         "title": "Voice",
         "description": "All but the last are Piper voices, with their quality. If the chosen Piper voice is not installed on this machine, the system voice speaks.",
         "type": "string",
-        "enum": ["ryan", "lessac-high", "ljspeech", "cori", "lessac", "amy", "system"],
-        "enumLabels": ["Ryan (high)", "Lessac (high)", "LJSpeech (high)", "Cori (high, British)", "Lessac (medium)", "Amy (medium)", "System voice"],
+        "enum": [
+          "ryan",
+          "lessac-high",
+          "ljspeech",
+          "cori",
+          "lessac",
+          "amy",
+          "system"
+        ],
+        "enumLabels": [
+          "Ryan (high)",
+          "Lessac (high)",
+          "LJSpeech (high)",
+          "Cori (high, British)",
+          "Lessac (medium)",
+          "Amy (medium)",
+          "System voice"
+        ],
         "default": "ryan"
       },
       {
