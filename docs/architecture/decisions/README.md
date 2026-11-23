@@ -4,7 +4,7 @@ Each record tells one design decision: the problem, the decision, and its result
 
 ## Status of these records
 
-All records here have the status **Recorded after the fact**. They were written on 2026-11-17 from the code and the Git history. Nobody wrote them when the decisions were made.
+Records 0001 to 0010 were **recorded after the fact**. They were written on 2026-11-17 from the code and the Git history. Nobody wrote them when the decisions were made. Later records have the status Accepted.
 
 Thus a record gives a reason only when the code or a commit states it. Otherwise it says "Reason not recorded."
 
@@ -27,8 +27,8 @@ For a new decision, copy an existing record. Give it the next number and the sta
 | Number | Title | Status |
 |---|---|---|
 | [0001](0001-local-speech-with-fallback.md) | Speak on the machine with Piper, and fall back to the system voice | Recorded after the fact |
-| [0002](0002-fixed-sentence-format.md) | Use one fixed sentence format, and drop empty parts | Recorded after the fact |
-| [0003](0003-main-agent-state-wins.md) | The main agent's state wins over subagents | Recorded after the fact |
+| [0002](0002-fixed-sentence-format.md) | Use one fixed sentence format, and drop empty parts | Replaced by 0011 |
+| [0003](0003-main-agent-state-wins.md) | The main agent's state wins over subagents | Recorded after the fact, changed by 0012 |
 | [0004](0004-grace-period-and-settle-delay.md) | Wait for a grace period at start and a settle delay for each state | Recorded after the fact |
 | [0005](0005-drop-stale-details.md) | Leave out stale details, and do not read an earlier turn | Recorded after the fact |
 | [0006](0006-read-the-status-store-defensively.md) | Read Orca's status store defensively, as extra detail only | Recorded after the fact |
@@ -36,5 +36,9 @@ For a new decision, copy an existing record. Give it the next number and the sta
 | [0008](0008-never-read-tool-input.md) | Never read tool input, and drop text that looks like a secret | Recorded after the fact |
 | [0009](0009-release-through-a-catalog.md) | Distribute through an Orca catalog in this repository | Recorded after the fact |
 | [0010](0010-no-build-step.md) | Use no build step | Recorded after the fact |
+| [0011](0011-short-labelled-sentences.md) | Speak short sentences, with a label on the task | Accepted |
+| [0012](0012-partly-done-and-completed.md) | Say "is partly done" while subagents run, and "completed" when nothing is left | Accepted |
+| [0013](0013-read-the-agents-own-record.md) | Read the Claude agent's own record of its turn | Accepted |
+| [0014](0014-choose-the-voice-from-a-list.md) | Let the person choose the voice from a fixed list | Accepted |
 
 Next: [Guides](../guides/add-or-change-an-alert.md)

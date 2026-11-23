@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { createSpeaker, lengthScale, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
+import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createSpeaker, lengthScale, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
 
 const NORMAL: Voice = { rate: 0, volume: 100 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -125,4 +125,44 @@ test('cancelling does not fall back, so stop stays silent', () => {
   primary.started[0].done(new Error('killed'))
   assert.equal(backup.started.length, 0)
   assert.equal(results.length, 1)
+})
+
+test('the system voice, when chosen, speaks at once with no try of Piper', () => {
+  const primary = fakeRunner()
+  const backup = fakeRunner()
+  const fallbacks: string[] = []
+  const runner = withFallback(primary.runner, backup.runner, (e) => fallbacks.push(e.message))
+  const results: (Error | null)[] = []
+  const handle = runner.speak('a', { ...NORMAL, name: SYSTEM_VOICE }, (e) => results.push(e))
+  assert.equal(primary.started.length, 0)
+  assert.deepEqual(backup.started.map((s) => s.text), ['a'])
+  handle.cancel()
+  assert.equal(backup.started[0].cancelled, true)
+  backup.started[0].done(null)
+  assert.deepEqual(results, [null])
+  assert.deepEqual(fallbacks, [])
+})
+
+test('each voice in the list has its model file, and an unknown name gets the default voice', () => {
+  assert.equal(modelFor('ryan', '/voices'), '/voices/en_US-ryan-high.onnx')
+  assert.equal(modelFor('lessac-high', '/voices'), '/voices/en_US-lessac-high.onnx')
+  assert.equal(modelFor('ljspeech', '/voices'), '/voices/en_US-ljspeech-high.onnx')
+  assert.equal(modelFor('cori', '/voices'), '/voices/en_GB-cori-high.onnx')
+  assert.equal(modelFor('lessac', '/voices'), '/voices/en_US-lessac-medium.onnx')
+  assert.equal(modelFor('amy', '/voices'), '/voices/en_US-amy-medium.onnx')
+  const fallback = modelFor(DEFAULT_VOICE, '/voices')
+  assert.equal(modelFor(undefined, '/voices'), fallback)
+  assert.equal(modelFor('', '/voices'), fallback)
+  assert.equal(modelFor('../../etc/passwd', '/voices'), fallback)
+  assert.equal(modelFor('toString', '/voices'), fallback)
+  assert.equal(modelFor(SYSTEM_VOICE, '/voices'), fallback)
+})
+
+test('the Voice setting in the manifest lists exactly the voices the code knows', async () => {
+  const { readFileSync } = await import('node:fs')
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
+  const setting = manifest.contributes.settings.find((entry: { key: string }) => entry.key === 'voice')
+  assert.deepEqual(setting.enum, [...Object.keys(PIPER_VOICES), SYSTEM_VOICE])
+  assert.equal(setting.enumLabels.length, setting.enum.length)
+  assert.equal(setting.default, DEFAULT_VOICE)
 })

@@ -20,19 +20,22 @@ The person hears the alert, even when they look at a different window. Then they
 
 ## The sentence
 
-Every alert has the same form. The plugin drops each [sentence part](../glossary.md#sentence-part) that it does not know, or that the person turned off.
+Every alert has the same form: up to six short sentences, always in the same order. The plugin drops each [sentence part](../glossary.md#sentence-part) that it does not know, or that the person turned off.
 
-> {When}. {Who}, in {Where}, {How}: {What}.
+> {When}. {Who} in {Where} on {Host} {How}. Task: {Task}. Done: {What}. Still in progress: {Rest}.
 
 | Part | Meaning | Example |
 |---|---|---|
 | When | The clock time of the event | 2:41 PM |
-| Who | The agent type and the pane title | Claude agent, CEO brief |
+| Who | The agent type, or "An agent" when it is not known | Claude agent |
 | Where | The workspace name | orca |
-| How | What happened | needs input, needs approval, finished, failed |
-| What | The question, the tool, or the first useful sentence of the last message | Which database should I use? |
+| Host | The machine that the workspace is on | devbox1 |
+| How | What happened | needs input, needs approval, is partly done, completed, failed |
+| Task | The title of the dispatched task, or else the pane title. It follows the word "Task". | CEO brief |
+| What | The question, the tool, or the first useful sentence of the last message. After "completed" and "is partly done" it follows the word "Done". | Which database should I use? |
+| Rest | What still runs, after "is partly done". It follows the words "Still in progress". | 2 sub-agents |
 
-For complete examples of each case, see the table in [RUNBOOK.md, Using it](../../../RUNBOOK.md#using-it). (code: message.ts compose)
+For complete examples of each case, see the table in [RUNBOOK.md, Using it](../../../RUNBOOK.md#using-it). "Completed" means that nothing is left in progress. For the reasons for this form, see decisions [0011](../decisions/0011-short-labelled-sentences.md) and [0012](../decisions/0012-partly-done-and-completed.md). (code: message.ts compose)
 
 ## What the plugin does not do
 

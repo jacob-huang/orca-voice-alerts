@@ -3,14 +3,19 @@ export type AgentState = 'working' | 'blocked' | 'waiting' | 'done'
 
 export type AgentStatusEvent = {
   workspaceId: string | null
+  /** The id that Orca's workspace list gives the workspace, which finds its host. */
+  workspaceListId?: string
   paneKey: string
+  /** The terminal and session of the agent, which find it in Orca's agent list. */
+  terminalId?: string
+  sessionId?: string
   state: AgentState
   title?: string
   receivedAt?: number
   mainAgent?: { state: AgentState; outcome?: string }
 }
 
-export type AlertKind = 'needsInput' | 'finished' | 'failed'
+export type AlertKind = 'needsInput' | 'partlyDone' | 'finished' | 'failed'
 type Phase = 'working' | 'silent' | AlertKind
 
 export type AlertsDeps = {
@@ -35,7 +40,8 @@ export function phaseOf(event: AgentStatusEvent): Phase {
   if (outcome === 'failure') return 'failed'
   // The person stopped it, or a new turn replaced it: nothing to tell them.
   if (outcome === 'cancellation' || outcome === 'interruption' || outcome === 'superseded') return 'silent'
-  return 'finished'
+  // The pane is done only when the sub-agents are too. Until then the main agent's turn is one part of the work.
+  return event.state === 'done' ? 'finished' : 'partlyDone'
 }
 
 /** Workspace ids end in the folder path ("<repo>::/home/me/project"), so the id alone can name it. */

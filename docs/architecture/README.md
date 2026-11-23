@@ -1,6 +1,6 @@
 # Voice Alerts architecture library
 
-Voice Alerts is an Orca plugin. It speaks a short sentence when a coding agent needs input, finishes or fails. These documents explain its design at three levels, so that people can understand, extend and maintain it. For a short introduction and the install, see the top-level [README.md](../../README.md).
+Voice Alerts is an Orca plugin. It speaks a short sentence when a coding agent needs input, is partly done, completes or fails. These documents explain its design at three levels, so that people can understand, extend and maintain it. For a short introduction and the install, see the top-level [README.md](../../README.md).
 
 ## Contents
 
@@ -8,8 +8,8 @@ Voice Alerts is an Orca plugin. It speaks a short sentence when a coding agent n
 |---|---|---|---|
 | [1-conceptual](1-conceptual/01-purpose-and-scope.md) | What the plugin does, and why | All readers | [Purpose and scope](1-conceptual/01-purpose-and-scope.md), [System context](1-conceptual/02-system-context.md), [Alert life cycle](1-conceptual/03-alert-life-cycle.md), [Quality goals](1-conceptual/04-quality-goals.md) |
 | [2-logical](2-logical/01-building-blocks.md) | The logical parts, and how data moves | Developers, maintainers | [Building blocks](2-logical/01-building-blocks.md), [Data flow](2-logical/02-data-flow.md), [Alert state machine](2-logical/03-alert-state-machine.md), [Failure and fallback](2-logical/04-failure-and-fallback.md), [Privacy and safety](2-logical/05-privacy-and-safety.md) |
-| [3-technical](3-technical/01-modules.md) | Modules, Orca calls, processes, files | Developers | [Modules](3-technical/01-modules.md), [Orca integration](3-technical/02-orca-integration.md), [Status store](3-technical/03-status-store.md), [Speech pipeline](3-technical/04-speech-pipeline.md), [Settings](3-technical/05-settings.md), [Release and update](3-technical/06-release-and-update.md), [Testing](3-technical/07-testing.md) |
-| [decisions](decisions/README.md) | Why the design is as it is | Developers, maintainers | 10 decision records |
+| [3-technical](3-technical/01-modules.md) | Modules, Orca calls, processes, files | Developers | [Modules](3-technical/01-modules.md), [Orca integration](3-technical/02-orca-integration.md), [Status store](3-technical/03-status-store.md), [Claude transcript](3-technical/08-claude-transcript.md), [Speech pipeline](3-technical/04-speech-pipeline.md), [Settings](3-technical/05-settings.md), [Release and update](3-technical/06-release-and-update.md), [Testing](3-technical/07-testing.md) |
+| [decisions](decisions/README.md) | Why the design is as it is | Developers, maintainers | 14 decision records |
 | [guides](guides/add-or-change-an-alert.md) | How to do the most common changes | Developers, maintainers | [Add or change an alert](guides/add-or-change-an-alert.md), [Change the voice](guides/change-the-voice.md), [Add a platform](guides/add-a-platform.md), [After an Orca change](guides/after-an-orca-change.md) |
 
 The [glossary](glossary.md) defines each term. Each term has one meaning in all documents.
@@ -35,7 +35,7 @@ The [glossary](glossary.md) defines each term. Each term has one meaning in all 
 **Maintainer:**
 
 1. [Failure and fallback](2-logical/04-failure-and-fallback.md)
-2. [Status store](3-technical/03-status-store.md)
+2. [Status store](3-technical/03-status-store.md) and [Claude transcript](3-technical/08-claude-transcript.md)
 3. [Orca integration](3-technical/02-orca-integration.md)
 4. [After an Orca change](guides/after-an-orca-change.md)
 5. [Release and update](3-technical/06-release-and-update.md)
@@ -81,7 +81,8 @@ Update the documents in the same commit as the code. Use this table to find the 
 | `src/alerts.ts` | [Glossary](glossary.md), [Alert life cycle](1-conceptual/03-alert-life-cycle.md), [Quality goals](1-conceptual/04-quality-goals.md), [Data flow](2-logical/02-data-flow.md), [Alert state machine](2-logical/03-alert-state-machine.md), [Modules](3-technical/01-modules.md), [Testing](3-technical/07-testing.md), [Add or change an alert](guides/add-or-change-an-alert.md), decisions [0003](decisions/0003-main-agent-state-wins.md) and [0004](decisions/0004-grace-period-and-settle-delay.md) |
 | `src/describe.ts` | [Glossary](glossary.md), [Alert life cycle](1-conceptual/03-alert-life-cycle.md), [Data flow](2-logical/02-data-flow.md), [Alert state machine](2-logical/03-alert-state-machine.md), [Failure and fallback](2-logical/04-failure-and-fallback.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Status store](3-technical/03-status-store.md), [Modules](3-technical/01-modules.md), decisions [0003](decisions/0003-main-agent-state-wins.md), [0005](decisions/0005-drop-stale-details.md) and [0008](decisions/0008-never-read-tool-input.md) |
 | `src/details.ts` | [Glossary](glossary.md), [Failure and fallback](2-logical/04-failure-and-fallback.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Status store](3-technical/03-status-store.md), [Modules](3-technical/01-modules.md), [Add a platform](guides/add-a-platform.md), decisions [0006](decisions/0006-read-the-status-store-defensively.md) and [0008](decisions/0008-never-read-tool-input.md) |
-| `src/message.ts` | [Glossary](glossary.md), [Purpose and scope](1-conceptual/01-purpose-and-scope.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Modules](3-technical/01-modules.md), [Add or change an alert](guides/add-or-change-an-alert.md), decisions [0002](decisions/0002-fixed-sentence-format.md) and [0008](decisions/0008-never-read-tool-input.md) |
+| `src/message.ts` | [Glossary](glossary.md), [Purpose and scope](1-conceptual/01-purpose-and-scope.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Modules](3-technical/01-modules.md), [Add or change an alert](guides/add-or-change-an-alert.md), decisions [0011](decisions/0011-short-labelled-sentences.md) and [0008](decisions/0008-never-read-tool-input.md) |
+| `src/transcript.ts` | [Glossary](glossary.md), [Data flow](2-logical/02-data-flow.md), [Failure and fallback](2-logical/04-failure-and-fallback.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Claude transcript](3-technical/08-claude-transcript.md), [Modules](3-technical/01-modules.md), decision [0013](decisions/0013-read-the-agents-own-record.md) |
 | `src/speaker.ts` | [Glossary](glossary.md), [Failure and fallback](2-logical/04-failure-and-fallback.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Orca integration](3-technical/02-orca-integration.md), [Speech pipeline](3-technical/04-speech-pipeline.md), [Modules](3-technical/01-modules.md), [Change the voice](guides/change-the-voice.md), [Add a platform](guides/add-a-platform.md), decisions [0001](decisions/0001-local-speech-with-fallback.md), [0007](decisions/0007-one-phrase-at-a-time.md) and [0008](decisions/0008-never-read-tool-input.md) |
 | `orca-plugin.json` | [Glossary](glossary.md), [Quality goals](1-conceptual/04-quality-goals.md), [Privacy and safety](2-logical/05-privacy-and-safety.md), [Orca integration](3-technical/02-orca-integration.md), [Settings](3-technical/05-settings.md), decision [0010](decisions/0010-no-build-step.md) |
 | `orca-catalog.json` | [Release and update](3-technical/06-release-and-update.md) |

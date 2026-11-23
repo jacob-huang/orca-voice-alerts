@@ -10,7 +10,7 @@ The person must hear each alert. A voice can fail: Piper or its model can be mis
 
 ## Decision
 
-- The primary voice is Piper with the Ryan model. Piper runs on the machine and writes a sound file. A local player plays it.
+- The primary voice is Piper with the Ryan model. Since decision [0014](0014-choose-the-voice-from-a-list.md), the person can choose a different voice. Piper runs on the machine and writes a sound file. A local player plays it.
 - The backup voice is the system voice: `spd-say` on Linux and `say` on macOS.
 - If the primary voice fails, the backup voice speaks the same sentence. A broken voice must not silence an alert.
 - If the person stopped the speech, the backup voice does not speak.

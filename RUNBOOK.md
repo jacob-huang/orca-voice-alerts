@@ -16,7 +16,7 @@ Use `orca` inside an Orca terminal. Elsewhere on Linux use `orca-ide`, because b
 
 ```sh
 uname -s                   # Linux or Darwin
-orca --version             # 1.4.248 or newer
+orca --version             # 1.4.272 or newer
 orca status
 command -v python3 git gh
 python3 -m venv --help >/dev/null && echo venv ok
@@ -65,14 +65,14 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 ## 4. Install Piper and the voices
 
-The plugin looks in exactly these paths. Ryan is the voice it uses. Lessac and Amy are alternatives; leave them out to save 122 MB.
+The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 450 MB. If the person then chooses one of them, the system voice speaks.
 
 ```sh
 python3 -m venv ~/.local/share/piper/venv
 ~/.local/share/piper/venv/bin/pip install piper-tts
 mkdir -p ~/.local/share/piper/voices
 cd ~/.local/share/piper/voices
-~/.local/share/piper/venv/bin/python -m piper.download_voices en_US-ryan-high en_US-lessac-medium en_US-amy-medium
+~/.local/share/piper/venv/bin/python -m piper.download_voices en_US-ryan-high en_US-lessac-high en_US-ljspeech-high en_GB-cori-high en_US-lessac-medium en_US-amy-medium
 cd -
 ```
 
@@ -137,25 +137,32 @@ Passing means all of these:
 3. The status bar shows **Voice on**.
 4. **The person says they heard it.** An agent cannot hear speakers, so ask them.
 
-Also tell the person that when your turn ends, the plugin should announce it, such as "Claude agent, in webapps, finished". Hearing that confirms that real alerts work too. If you run in Orca's own chat rather than a terminal, it says "Agent in webapps finished" without the agent type: Orca's status store has no row for chat sessions, so the log shows `no fresh details` for a pane key starting `structured-agent-session-`. That is expected, and still passes.
+Also tell the person that when your turn ends, the plugin should announce it, such as "Claude agent in webapps on devbox1 completed", with the name of this machine. Hearing that confirms that real alerts work too. If you run in Orca's own chat rather than a terminal, it can say "An agent in webapps on devbox1 completed" without the agent type: Orca's status store has no row for chat sessions, so the log shows `no fresh details` for a pane key starting `structured-agent-session-`. That is expected, and still passes.
 
 ## Using it
 
-Every alert uses one format, with empty parts dropped: **{When}. {Who}, in {Where}, {How}: {What}.**
+Every alert uses one format, with empty parts dropped: **{When}. {Who} in {Where} on {Host} {How}. Task: {Task}. Done: {What}. Still in progress: {Rest}.**
 
 | Event | Spoken |
 |---|---|
-| Finished | "2:41 PM. Claude agent, CEO brief, in orca, finished: Drafted the three-page brief." |
-| Asked a question | "2:41 PM. Codex agent, worker 1018e, in orca, needs input: Which database should I use?" |
-| Waiting on a tool | "2:41 PM. Claude agent, CEO brief, in orca, needs approval: to use Bash." |
-| Failed | "2:41 PM. Pi agent, in webapps, failed: Tests could not start." |
-| Nothing else known | "2:41 PM. Agent in orca finished." |
+| Completed, with nothing left | "2:41 PM. Claude agent in orca on devbox1 completed. Task: CEO brief. Done: Drafted the three-page brief." |
+| The main agent stopped, and its sub-agents still run | "2:41 PM. Claude agent in orca on devbox1 is partly done. Task: CEO brief. Done: Drafted the brief. Still in progress: 2 sub-agents." |
+| Asked a question | "2:41 PM. Codex agent in orca on devbox1 needs input. Task: worker 1018e. Which database should I use?" |
+| Waiting on a tool | "2:41 PM. Claude agent in orca on devbox1 needs approval. Task: CEO brief. It wants to use Bash." |
+| Failed | "2:41 PM. Pi agent in webapps on devbox1 failed. Tests could not start." |
+| Nothing else known | "2:41 PM. An agent in orca on devbox1 completed." |
+
+The machine is the one that the workspace is on, named by its host name. Each machine speaks only for its own agents. To make one machine speak for agents that its Orca reaches on other machines, turn on **Announce agents on other machines** in Settings. Such an agent is "on another machine", because Orca gives plugins no name for it.
+
+"Is partly done" is information only: nothing needs the person yet. To hear only alerts that need attention, turn off **Announce informational progress (partly done)** in Settings.
+
+Task is the title of the task that Orca dispatched to the agent, or else the title on its terminal tab.
 
 It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the speech rate and volume. Replies are typed, or spoken through Orca's voice dictation.
 
 **Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 
-To change voice, edit `PIPER_MODEL` in `src/speaker.ts` and release a new version (see README.md). Every machine then picks it up.
+To change voice, choose one in the **Voice** setting: Ryan, Lessac, LJSpeech or Cori in high quality, Lessac or Amy in medium quality, or the system voice. The choice applies to this machine only, and to the next alert. To add a voice to the list, see `docs/architecture/guides/change-the-voice.md`.
 
 ## Updates
 
@@ -171,7 +178,7 @@ orca plugin update jacob-huang.voice-alerts --json
 
 ## After upgrading Orca
 
-The agent type and What come from Orca's own status store, which is undocumented and can change in any release. Orca 1.4.261 and later keep it in the SQLite database `agent-hooks/last-status.db`, with one row per pane keyed `entry`, a NUL byte, then the pane key. Earlier versions wrote `agent-hooks/last-status.json`. The plugin reads the database when it exists, else the JSON file.
+What comes from Orca's own status store, which is undocumented and can change in any release. So does the agent type, when Orca's agent list does not have the agent. Orca 1.4.261 and later keep it in the SQLite database `agent-hooks/last-status.db`, with one row per pane keyed `entry`, a NUL byte, then the pane key. Earlier versions wrote `agent-hooks/last-status.json`. The plugin reads the database when it exists, else the JSON file.
 
 Run this check after every Orca upgrade. It opens the database read-only and prints field names and counts only, never message text.
 
@@ -230,9 +237,9 @@ orca plugin logs jacob-huang.voice-alerts | grep -E 'say:|no fresh details' | ta
 
 The last `say:` line should name the agent type, such as `Claude agent`, and there should be no `could not read Orca's status database` line.
 
-**Known limit on Orca 1.4.261:** Orca saves the database in batches, about every 3 minutes, not on each status change. When an alert fires, the database usually still holds an earlier state, so the plugin leaves out What rather than read out an earlier turn's message. The log then shows `no fresh details ... file has working`, and that is expected. The agent type does not go stale, so it is still spoken. What comes back only when Orca puts the agent's last message in the status event, or saves the database on each change. If a later Orca does either, `no fresh details` lines should stop and the What should come back.
+**Known limit on Orca 1.4.261:** Orca saves the database in batches, about every 3 minutes, not on each status change. When an alert fires, the database usually still holds an earlier state, so the plugin leaves out What rather than read out an earlier turn's message. The log then shows `no fresh details ... file has working`, and that is expected. The agent type does not go stale, so it is still spoken. For a Claude agent on the same machine, the plugin reads the message from Claude's own transcript, so What is still spoken. For other agents, What comes back only when Orca puts the agent's last message in the status event, or saves the database on each change. If a later Orca does either, `no fresh details` lines should stop and the What should come back.
 
-On `FAIL`, alerts still play, but they leave out the agent type and What. Tell the person, and do not edit Orca's files. The plugin's reader is `src/details.ts`, and it needs updating to match the new format.
+On `FAIL`, alerts still play, but they leave out What, and the agent type when Orca's agent list does not have the agent. Tell the person, and do not edit Orca's files. The plugin's reader is `src/details.ts`, and it needs updating to match the new format.
 
 ## Troubleshooting
 
@@ -244,7 +251,7 @@ On `FAIL`, alerts still play, but they leave out the agent type and What. Tell t
 | No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |
 | A new release has not arrived | Orca waits 12 hours after it first sees a release, and checks every 6 hours. Run `orca plugin update jacob-huang.voice-alerts --json` to update now. If it stops with `approval_required`, the release asks for more access: show the person what it lists before approving. `git_auth_failed` means repeat step 3. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
-| Alerts never include the agent type or What | The plugin cannot read Orca's status store, whose format is undocumented. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin reads `~/Library/Application Support/orca/agent-hooks/`, which one Mac confirmed. Agents in Orca's own chat never get these parts; see step 6. |
+| Alerts never include What | The plugin cannot read Orca's status store or the Claude agent's transcript, whose formats are undocumented. The agent type comes from Orca's agent list first, so it is usually still spoken. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin reads `~/Library/Application Support/orca/agent-hooks/`, which one Mac confirmed. Agents in Orca's own chat never get What; see step 6. |
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the install in step 5 if it is gone. |

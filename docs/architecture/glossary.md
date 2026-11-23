@@ -6,9 +6,13 @@ These are the terms that the architecture documents use. Each term has one meani
 
 A coding program that runs in an Orca pane, for example Claude, Codex or Pi. The plugin speaks a known type by name. (code: message.ts AGENT_LABELS)
 
+### Agent list
+
+Orca's list of the agents in one workspace, from the host call `agents.list`. Each row has the agent's terminal, title, type, state and session, and the dispatched task if it has one. (code: worker.ts start listedAgent)
+
 ### Alert kind
 
-The type of an alert: `needsInput`, `finished` or `failed`. Each kind has its own setting to turn it on or off. (code: alerts.ts AlertKind)
+The type of an alert: `needsInput`, `partlyDone`, `finished` or `failed`. Each kind has its own setting to turn it on or off. (code: alerts.ts AlertKind)
 
 ### Approval fingerprint
 
@@ -16,7 +20,7 @@ A code that Orca prints when a plugin, a release or a catalog needs approval. Th
 
 ### Backup voice
 
-The voice that speaks when the primary voice fails. It is `spd-say` on Linux and `say` on macOS. (code: speaker.ts runnersFor)
+The voice that speaks when the primary voice fails, or when the person chooses the system voice. It is `spd-say` on Linux and `say` on macOS. (code: speaker.ts runnersFor)
 
 ### Capability
 
@@ -46,6 +50,10 @@ Details that agree with the status event. The state must be the same, and the de
 
 The first 5 seconds after the worker starts. During this time, the plugin records each pane's phase but does not speak. (code: alerts.ts createAlerts)
 
+### Host
+
+The machine that a workspace is on. The plugin speaks this machine's host name, and "another machine" for a workspace on a different machine. (code: worker.ts start workspaceOf; message.ts hostLabel)
+
 ### Host call
 
 A request from the worker to Orca, made with `orca.host.call`. Examples are `settings.get` and `statusBar.update`. (code: worker.ts start)
@@ -70,9 +78,13 @@ One area in an Orca workspace that holds a terminal or a chat session. An agent 
 
 The text that identifies a pane in status events and in the status store. Chat sessions have pane keys that start with `structured-agent-session-`. (observed: Orca 1.4.261, 2026-11-17)
 
+### Partly done
+
+The alert kind and phase `partlyDone`: the main agent ended its turn, but the pane is not done, because subagents still run. The How part is "is partly done". (code: alerts.ts phaseOf)
+
 ### Phase
 
-The plugin's record of a pane: `working`, `needsInput`, `finished`, `failed` or `silent`. The plugin speaks only when the phase changes. (code: alerts.ts phaseOf)
+The plugin's record of a pane: `working`, `needsInput`, `partlyDone`, `finished`, `failed` or `silent`. The plugin speaks only when the phase changes. (code: alerts.ts phaseOf)
 
 ### Plugin key
 
@@ -80,11 +92,15 @@ The name that Orca uses for an installed plugin: the publisher, a dot, and the p
 
 ### Primary voice
 
-The voice that the plugin tries first: Piper with the Ryan voice model. Piper writes a sound file, and a player plays it. (code: speaker.ts createPiper)
+The voice that the plugin tries first: Piper with the voice model that the **Voice** setting chooses, which is Ryan by default. Piper writes a sound file, and a player plays it. (code: speaker.ts createPiper modelFor)
 
 ### Publisher
 
 The owner of the catalog's repository, in lower case. It is the first part of the plugin key. (code: scripts/release.py release)
+
+### Rest
+
+The sentence part that says what still runs, after "is partly done". It is the number of subagents that are not finished, or the word "sub-agents" when the number is not known. It follows the spoken words "Still in progress". (code: message.ts subAgents)
 
 ### Release
 
@@ -92,7 +108,7 @@ A version of the plugin with a Git tag such as `v0.2.1`. The catalog lists each 
 
 ### Sentence part
 
-One part of the spoken sentence: When, Who, Where, How or What. Who is the agent type and the title. The plugin drops each empty part. (code: message.ts compose)
+One part of the spoken sentence: When, Who, Where, Host, How, Task, What or Rest. Who is the agent type. The plugin drops each empty part. These documents call the full spoken text of one alert "the sentence", but it has up to six short sentences. (code: message.ts compose)
 
 ### Session boundary
 
@@ -108,7 +124,7 @@ An object that speaks one phrase with a given rate and volume, and can stop it. 
 
 ### Stale details
 
-Details that are not fresh details. The plugin uses only the agent type from them, because the type does not change. (code: describe.ts describe)
+Details that are not fresh details. The plugin uses only the agent type from them, because the type does not change, and only when Orca's agent list gives none. (code: describe.ts describe)
 
 ### Status store
 
@@ -116,11 +132,19 @@ The record where Orca keeps the last status of each pane. Orca does not document
 
 ### Subagent
 
-An agent that a main agent starts to do part of its work. When a subagent finishes, the plugin does not say that the main agent finished. (code: alerts.ts phaseOf)
+An agent that a main agent starts to do part of its work. When a subagent finishes, the plugin does not say that the main agent finished. When the main agent stops while subagents run, the plugin says that it is partly done. The spoken word is "sub-agent". (code: alerts.ts phaseOf)
+
+### Task
+
+The sentence part that names the agent's work. It is the title of the task that Orca dispatched to the agent, or else the title. It follows the spoken word "Task". (code: describe.ts describe; message.ts cleanTask)
 
 ### Title
 
-The pane title that Orca sends in the status event. The manifest calls it "The task name shown on its terminal tab." The plugin cleans it before it speaks it. (code: message.ts cleanTitle; orca-plugin.json speakTitle)
+The pane title that Orca sends in the status event. The manifest calls it "The task name shown on its terminal tab." The plugin cleans it before it speaks it as the Task part. (code: message.ts cleanTitle; orca-plugin.json speakTitle)
+
+### Transcript
+
+The file where Claude Code keeps one session, one JSON record on each line. Claude Code does not document it. (code: transcript.ts findTranscript)
 
 ### Transpile
 
@@ -134,13 +158,17 @@ The execution level `trusted-worker`. The plugin's code runs in a separate Node.
 
 One cycle of an agent's work: it gets a request, works, and stops. A turn boundary is the moment when one turn ends and the next starts.
 
+### Turn record
+
+What the plugin reads from a Claude agent's own files about its turn: the message that ended the turn, and the number of subagents that are not finished. (code: transcript.ts readTurnRecord)
+
 ### What
 
-The last sentence part. It is the agent's question, the first useful sentence of its last message, or the tool it wants. (code: describe.ts describe)
+The sentence part that gives the agent's words. It is the agent's question, the first useful sentence of its last message, or the tool it wants. After "completed" and "is partly done" it follows the spoken word "Done". (code: describe.ts describe)
 
 ### Workspace
 
-An Orca folder or worktree where agents run. The plugin speaks its name as the Where part of the sentence.
+An Orca folder or worktree where agents run. The plugin speaks its name as the Where part of the sentence, and its machine as the Host part.
 
 ### Workspace id
 

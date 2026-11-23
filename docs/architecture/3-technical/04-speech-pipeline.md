@@ -38,10 +38,29 @@ sequenceDiagram
 | File | Path |
 |---|---|
 | Piper program | `~/.local/share/piper/venv/bin/piper` |
-| Voice model | `~/.local/share/piper/voices/en_US-ryan-high.onnx` |
+| Voice models | `~/.local/share/piper/voices/<model>.onnx` |
 | Sound file | `<temporary folder>/voice-alerts-<random id>.wav` |
 
-(code: speaker.ts PIPER_BIN PIPER_MODEL createPiper) For the install of these files, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
+(code: speaker.ts PIPER_BIN modelFor createPiper) For the install of these files, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
+
+## The voice
+
+The **Voice** setting chooses the voice. The worker reads it before each sentence, with the rate and the volume. (code: worker.ts start; speaker.ts PIPER_VOICES modelFor)
+
+| Setting value | Shown as | Voice |
+|---|---|---|
+| `ryan` | Ryan (high) | Piper with `en_US-ryan-high`. This is the default. |
+| `lessac-high` | Lessac (high) | Piper with `en_US-lessac-high` |
+| `ljspeech` | LJSpeech (high) | Piper with `en_US-ljspeech-high` |
+| `cori` | Cori (high, British) | Piper with `en_GB-cori-high` |
+| `lessac` | Lessac (medium) | Piper with `en_US-lessac-medium` |
+| `amy` | Amy (medium) | Piper with `en_US-amy-medium` |
+| `system` | System voice | The backup voice, with no try of Piper |
+
+- Each voice in the list has one speaker. `en_US-libritts-high` is not in the list, because it has 904 speakers and no one voice. (observed: Piper 1.8.0, 2026-11-23)
+- A value that is not in the list counts as `ryan`. Thus a bad setting cannot silence alerts, and cannot point to a file outside the voices folder.
+- If the model of the chosen voice is not on the machine, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules).
+- The list in `orca-plugin.json` must be the same as the list in the code. A test checks this. (code: speaker.test.ts)
 
 ## The queue
 
@@ -80,7 +99,7 @@ The volume setting goes from 0 (silent) to 100 (normal). It changes only the ale
 
 ## Fallback rules
 
-`withFallback` tries the primary voice. If that fails, it tries the backup voice with the same text, rate and volume. (code: speaker.ts withFallback)
+`withFallback` tries the primary voice. If that fails, it tries the backup voice with the same text, rate and volume. If the person chose the system voice, it starts the backup voice at once. (code: speaker.ts withFallback)
 
 - If the primary voice was cancelled, it does not try the backup voice. Thus mute does not start the backup voice.
 - The worker logs the first fallback only. (code: worker.ts activate)

@@ -54,6 +54,13 @@ test('a failed outcome says failed; stopping an agent yourself says nothing', as
 
 test('the main agent decides, so a subagent finishing is not the agent finishing', () => {
   assert.equal(phaseOf(ev('done', { mainAgent: { state: 'working' } })), 'working')
+  // The main agent stopped, but its sub-agents keep the pane working.
+  assert.equal(phaseOf(ev('working', { mainAgent: { state: 'done' } })), 'partlyDone')
+  assert.equal(phaseOf(ev('blocked', { mainAgent: { state: 'done' } })), 'partlyDone')
+  assert.equal(phaseOf(ev('done', { mainAgent: { state: 'done' } })), 'finished')
+  assert.equal(phaseOf(ev('done')), 'finished')
+  assert.equal(phaseOf(ev('working', { mainAgent: { state: 'done', outcome: 'failure' } })), 'failed')
+  assert.equal(phaseOf(ev('working', { mainAgent: { state: 'done', outcome: 'interruption' } })), 'silent')
 })
 
 test('a repeated state speaks once', async () => {
@@ -143,4 +150,29 @@ test('an alert described as null stays silent', async () => {
   alerts.handle(ev('done'))
   await wait()
   assert.deepEqual(said, [])
+})
+
+test('partly done speaks once, then completed speaks when the sub-agents are done too', async () => {
+  const { said, alerts } = setup()
+  alerts.handle(ev('working', { mainAgent: { state: 'working' } }))
+  alerts.handle(ev('working', { mainAgent: { state: 'done' } }))
+  await wait()
+  // Orca repeats the event while the sub-agents run.
+  alerts.handle(ev('working', { mainAgent: { state: 'done' } }))
+  await wait()
+  assert.deepEqual(said, ['Agent in webapps partlyDone'])
+  alerts.handle(ev('done', { mainAgent: { state: 'done' } }))
+  await wait()
+  assert.deepEqual(said, ['Agent in webapps partlyDone', 'Agent in webapps finished'])
+})
+
+test('a sub-agent that wakes the main agent leads to a new alert when the main agent stops again', async () => {
+  const { said, alerts } = setup()
+  alerts.handle(ev('working', { mainAgent: { state: 'working' } }))
+  alerts.handle(ev('working', { mainAgent: { state: 'done' } }))
+  await wait()
+  alerts.handle(ev('working', { mainAgent: { state: 'working' } }))
+  alerts.handle(ev('working', { mainAgent: { state: 'done' } }))
+  await wait()
+  assert.deepEqual(said, ['Agent in webapps partlyDone', 'Agent in webapps partlyDone'])
 })

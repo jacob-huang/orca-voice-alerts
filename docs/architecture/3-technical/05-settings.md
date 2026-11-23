@@ -10,12 +10,16 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 |---|---|---|---|---|
 | `muted` | boolean | `false` | Stops new alerts and the speech that plays. An alert that the plugin makes at that moment can still speak once. The status bar item changes it. | `worker.ts` `enabled`, `toggle-mute` |
 | `needsInput` | boolean | `true` | Speaks when an agent needs input. | `worker.ts` `enabled` |
-| `finished` | boolean | `true` | Speaks when an agent finishes. | `worker.ts` `enabled` |
+| `partlyDone` | boolean | `true` | Shown as **Announce informational progress (partly done)**. Speaks when the main agent stops while its subagents still run. This alert is information only: nothing needs the person yet. | `worker.ts` `enabled` |
+| `finished` | boolean | `true` | Speaks when an agent completes, with nothing left in progress. | `worker.ts` `enabled` |
 | `failed` | boolean | `true` | Speaks when an agent fails. | `worker.ts` `enabled` |
 | `speakTime` | boolean | `true` | Adds the When part. | `worker.ts` describer `settings` |
-| `speakAgentType` | boolean | `true` | Adds the agent type to Who. | `worker.ts` describer `settings` |
-| `speakTitle` | boolean | `true` | Adds the pane title to Who. | `worker.ts` describer `settings` |
+| `speakAgentType` | boolean | `true` | Says the agent type in Who. When it is off, Who is "An agent". | `worker.ts` describer `settings` |
+| `speakTitle` | boolean | `true` | Adds the Task part: the title of the dispatched task, or else the pane title. | `worker.ts` describer `settings` |
+| `speakHost` | boolean | `true` | Adds the Host part. | `worker.ts` describer `settings` |
+| `announceRemote` | boolean | `false` | Speaks also for agents on other machines that this Orca reaches. Off, each machine speaks only for its own agents. | `worker.ts` describer `settings` |
 | `speakWhat` | boolean | `true` | Adds the What part. | `worker.ts` describer `settings` |
+| `voice` | text, one of `ryan`, `lessac-high`, `ljspeech`, `cori`, `lessac`, `amy`, `system` | `ryan` | The voice. Orca shows each Piper voice with its quality, and System voice last. See [Speech pipeline](04-speech-pipeline.md#the-voice). | `worker.ts` speaker `voice` |
 | `rate` | integer, -100 to 100 | `0` | Speech rate. See [Speech pipeline](04-speech-pipeline.md#the-rate). | `worker.ts` speaker `voice` |
 | `volume` | integer, 0 to 100 | `100` | Volume of the alerts only, not of the system. See [Speech pipeline](04-speech-pipeline.md#the-volume). | `worker.ts` speaker `voice` |
 

@@ -8,13 +8,14 @@ For the commands that run the tests, see [README.md, Develop](../../../README.md
 
 | Test file | Module | What it covers |
 |---|---|---|
-| `src/alerts.test.ts` | `alerts.ts` | Phases, outcomes and the main agent rule. Repeated states, the settle delay, the grace period and the first-seen rule. Separate panes, disabled kinds, `dispose` and `nameFromId`. |
-| `src/describe.test.ts` | `describe.ts` | The full sentence, the event time, each setting, freshness, retries, no details, silent stops, questions, approval, remembered titles. |
+| `src/alerts.test.ts` | `alerts.ts` | Phases, outcomes, the main agent rule and partly done. Repeated states, the settle delay, the grace period and the first-seen rule. Separate panes, disabled kinds, `dispose` and `nameFromId`. |
+| `src/describe.test.ts` | `describe.ts` | The full sentence, the event time, each setting, freshness, retries, no details, silent stops, questions, approval, remembered titles, the agent list, dispatched tasks, partly done, the agent's record, repeated messages, other machines. |
 | `src/details.test.ts` | `details.ts` | The NUL key, payload as object or text, tool output and questions. Bad files and paths. Database before JSON, JSON fallback, and unreadable or changed databases. |
-| `src/message.test.ts` | `message.ts` | The sentence format, verbs, titles, agent labels, the first sentence, long sentences, paths, links, code, secrets, the clock. |
-| `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, the volume scales, fallback, no fallback after cancel. |
-| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The volume option of each player and backup voice. The cleanup of sound files. |
-| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, the rate and volume settings, one real event through the full worker. |
+| `src/message.test.ts` | `message.ts` | The sentence format, partly done, verbs, host names, titles, dispatched task titles, agent labels, the first sentence, long sentences, paths, links, code, secrets, the clock. |
+| `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, the volume scales, fallback, no fallback after cancel, the chosen system voice, the model of each voice, and the voice list in the manifest. |
+| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The volume option of each player and backup voice. The model file that Piper gets. The cleanup of sound files. |
+| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, the rate and volume settings, one real event through the full worker, the agent's row in Orca's agent list, partly done then completed, and the setting for other machines. |
+| `src/transcript.test.ts` | `transcript.ts` | The message that ended the turn, a turn that still runs, records to pass over, tool input and output, finding the transcript, the subagent count, and long transcripts. |
 | `scripts/test_release.py` | `scripts/release.py` | Remote URLs, catalog merge rules, version compare. |
 
 ## Where tests put in fakes

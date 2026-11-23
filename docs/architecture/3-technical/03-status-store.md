@@ -39,13 +39,15 @@ flowchart TD
 | Payload field | Becomes | Use |
 |---|---|---|
 | `state` | `state` | Freshness check |
-| `agentType`, else the entry's `source` | `agentType` | The agent type in Who |
+| `agentType`, else the entry's `source` | `agentType` | The agent type in Who, when Orca's agent list gives none |
 | `lastAssistantMessage` | `lastMessage` | What, for finished and failed. Not used if `lastAssistantMessageIsToolOutput` is true. |
 | `interactivePrompt` | `question` | What, for needs input. The plugin takes the first question from the prompt JSON. |
-| `toolName` | `tool` | "needs approval: to use" the tool. Only when the pane state is `blocked` and there is no question. |
+| `toolName` | `tool` | How becomes "needs approval", and What becomes "It wants to use" the tool. Only when the pane state is `blocked` and there is no question. |
 | `interrupted` | `interrupted` | Silent if true |
 | `sessionBoundary` | `sessionBoundary` | Silent if true |
 | the entry's `receivedAt` | `receivedAt` | Freshness check |
+| the entry's `providerSession.id` | `sessionId` | Checks that the transcript path is for the event's session |
+| the entry's `providerSession.transcriptPath` | `transcriptPath` | Where the agent's transcript is. See [Claude transcript](08-claude-transcript.md). |
 
 (code: details.ts pickEntry questionFrom)
 
@@ -58,12 +60,13 @@ Details are fresh only if both are true:
 
 If either time is missing, the details are not fresh. (code: describe.ts isFresh CLOCK_SLACK_MS)
 
-The Sentence builder reads up to 4 times, 700 ms apart, to wait for fresh details. If none come, it drops What. It keeps the agent type from the older entry. (code: describe.ts createDescriber describe)
+The Sentence builder reads up to 4 times, 700 ms apart, to wait for fresh details. If none come, it drops What. If Orca's agent list gives no agent type, it keeps the type from the older entry. (code: describe.ts createDescriber describe)
 
 ## Known limits
 
-- **Batch saves.** Orca 1.4.261 saves the database about every 3 minutes, not on each change. Thus at alert time the entry often holds an earlier state, and What is left out. (observed: Orca 1.4.261, 2026-11-16; see RUNBOOK.md, After upgrading Orca)
-- **Chat sessions have no row.** Agents in Orca's own chat get no agent type and no What. Their pane keys start with `structured-agent-session-`. (observed: Orca 1.4.261, 2026-11-17)
+- **A new pane has no row at first.** At the end of a pane's first turn, the store often has no entry for it yet. The agent type then comes only from Orca's agent list. (observed: Orca 1.4.272, 2026-11-23)
+- **Batch saves.** Orca 1.4.261 saves the database about every 3 minutes, not on each change. Thus at alert time the entry often holds an earlier state. What then comes from the Claude agent's transcript, and is left out for other agents. (observed: Orca 1.4.261, 2026-11-16; see RUNBOOK.md, After upgrading Orca)
+- **Chat sessions have no row.** Agents in Orca's own chat get no What, and no agent type from the store. Their pane keys start with `structured-agent-session-`. (observed: Orca 1.4.261, 2026-11-17)
 - **The old JSON file is ignored when the database exists.** It is out of date then. (code: details.ts readDetails)
 
 ## When Orca changes the store

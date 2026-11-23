@@ -2,7 +2,7 @@
 
 For feature developers. This guide has three procedures: add a sentence part, add an alert kind, and change the words of a sentence.
 
-Read first: [Building blocks](../2-logical/01-building-blocks.md), [Alert state machine](../2-logical/03-alert-state-machine.md), and decisions [0002](../decisions/0002-fixed-sentence-format.md) and [0008](../decisions/0008-never-read-tool-input.md).
+Read first: [Building blocks](../2-logical/01-building-blocks.md), [Alert state machine](../2-logical/03-alert-state-machine.md), and decisions [0011](../decisions/0011-short-labelled-sentences.md) and [0008](../decisions/0008-never-read-tool-input.md).
 
 ## Before you start
 
@@ -14,7 +14,7 @@ Read first: [Building blocks](../2-logical/01-building-blocks.md), [Alert state 
 
 A sentence part is one more piece of the sentence, such as a new fact about the agent.
 
-1. Find where the data comes from: the status event, the status store, or an Orca call.
+1. Find where the data comes from: the status event, the status store, Orca's agent list, or a new Orca call.
 2. If it comes from the status store, add a field to `AgentDetails` and fill it in `pickEntry`, in `src/details.ts`.
 3. Add a test for the new field to `src/details.test.ts`. Use both payload forms, object and JSON text.
 4. If it comes from a new Orca call, check if the call needs a new capability. A new capability makes every machine wait for approval. See [Release and update](../3-technical/06-release-and-update.md).

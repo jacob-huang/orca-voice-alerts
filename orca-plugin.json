@@ -5,7 +5,7 @@
   "version": "0.3.1",
   "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.272"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -50,8 +50,16 @@
         "default": true
       },
       {
+        "key": "partlyDone",
+        "title": "Announce informational progress (partly done)",
+        "description": "Speaks when an agent stops while its sub-agents still run: what is done, then what is still in progress. Nothing needs you yet. Off, the plugin stays silent until the agent needs input, fails or completes.",
+        "type": "boolean",
+        "default": true
+      },
+      {
         "key": "finished",
-        "title": "Announce when an agent finishes",
+        "title": "Announce when an agent completes",
+        "description": "Nothing is left in progress.",
         "type": "boolean",
         "default": true
       },
@@ -83,11 +91,34 @@
         "default": true
       },
       {
+        "key": "speakHost",
+        "title": "Say the machine",
+        "description": "Names the machine that the workspace is on, after the workspace.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "announceRemote",
+        "title": "Announce agents on other machines",
+        "description": "Off: each machine speaks only for its own agents. On: this machine also speaks for agents that Orca reaches on other machines.",
+        "type": "boolean",
+        "default": false
+      },
+      {
         "key": "speakWhat",
         "title": "Say what happened",
         "description": "Reads part of the agent's message or question aloud, so anyone nearby hears it.",
         "type": "boolean",
         "default": true
+      },
+      {
+        "key": "voice",
+        "title": "Voice",
+        "description": "All but the last are Piper voices, with their quality. If the chosen Piper voice is not installed on this machine, the system voice speaks.",
+        "type": "string",
+        "enum": ["ryan", "lessac-high", "ljspeech", "cori", "lessac", "amy", "system"],
+        "enumLabels": ["Ryan (high)", "Lessac (high)", "LJSpeech (high)", "Cori (high, British)", "Lessac (medium)", "Amy (medium)", "System voice"],
+        "default": "ryan"
       },
       {
         "key": "rate",

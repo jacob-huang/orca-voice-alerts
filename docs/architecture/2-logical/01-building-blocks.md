@@ -8,6 +8,7 @@ Level 2, logical system. For feature developers and maintainers. This page shows
 flowchart LR
   orca[("Orca")]
   store[("Status store")]
+  record[("Claude's record<br/>of the turn")]
 
   subgraph plugin["Voice Alerts worker"]
     intake["Event intake"]
@@ -26,7 +27,8 @@ flowchart LR
   decider -->|"alert kind, event"| builder
   store -->|"details"| lookup
   lookup -->|"details"| builder
-  orca -->|"workspace names"| builder
+  record -->|"last message, running subagents"| builder
+  orca -->|"workspace names and hosts, agent list"| builder
   builder -->|"sentence"| decider
   decider -->|"sentence"| queue
   queue -->|"one phrase at a time"| voices
@@ -46,9 +48,9 @@ Solid arrows carry data for one alert. Dotted arrows carry settings, which each 
 | Part | Duty | Rules it must keep |
 |---|---|---|
 | Event intake | Receive each status event, log it, and pass it on. | Never make a host call for each event. Keep the title of each pane while the agent runs. |
-| Alert decider | Find the phase of each pane, and decide if an alert is due. | Speak only on a change of phase. Ignore events in the grace period. Wait for the settle delay. Let the main agent's state win. |
+| Alert decider | Find the phase of each pane, and decide if an alert is due. | Speak only on a change of phase. Ignore events in the grace period. Wait for the settle delay. Let the main agent's state win. Call the pane finished only when the pane state is done too. |
 | Detail lookup | Read the pane's details from Orca's status store. | Read only. Any fault costs the details, never the alert. Prefer the database to the JSON file. |
-| Sentence builder | Collect the sentence parts and make one sentence. | Use only fresh details for What. Never speak tool input. Drop each empty part. Stay silent if the person stopped the agent. |
+| Sentence builder | Collect the sentence parts and make the spoken text. | Take the agent type from Orca's agent list first. Use only fresh details for What, or the message that ended the turn. Stay silent for an agent on another machine, unless the setting is on. Never speak tool input. Drop each empty part. Stay silent if the person stopped the agent. |
 | Speech queue | Speak sentences one at a time, in order. | Keep at most 4 waiting. Drop the oldest when full. Stop at once on mute. |
 | Voice backends | Turn text into sound. | Start no shell. Try the primary voice first, then the backup voice. Do not use the backup voice after a stop. |
 | Controls | Mute and unmute, say a test phrase, and show the state in the status bar. | Show a failure once on screen, then only in the log. |

@@ -13,6 +13,9 @@ export type AgentDetails = {
   lastMessage?: string
   question?: string
   tool?: string
+  /** The agent's own session, and the transcript it keeps of it. */
+  sessionId?: string
+  transcriptPath?: string
   interrupted: boolean
   sessionBoundary: boolean
 }
@@ -48,11 +51,12 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 
 /** The details in one agent's entry, which has the same shape in the JSON file and the database. */
 export function pickEntry(value: unknown): AgentDetails | null {
-  const entry = value as { payload?: unknown; receivedAt?: unknown; source?: unknown } | null | undefined
+  const entry = value as { payload?: unknown; receivedAt?: unknown; source?: unknown; providerSession?: unknown } | null | undefined
   if (!entry || typeof entry !== 'object') return null
   const raw = entry.payload
   const payload = (typeof raw === 'string' ? safeParse(raw) : raw) as Record<string, unknown> | null
   if (!payload || typeof payload !== 'object') return null
+  const session = (entry.providerSession && typeof entry.providerSession === 'object' ? entry.providerSession : {}) as Record<string, unknown>
   return {
     state: text(payload.state),
     receivedAt: typeof entry.receivedAt === 'number' ? entry.receivedAt : undefined,
@@ -61,6 +65,8 @@ export function pickEntry(value: unknown): AgentDetails | null {
     lastMessage: payload.lastAssistantMessageIsToolOutput === true ? undefined : text(payload.lastAssistantMessage),
     question: questionFrom(payload.interactivePrompt),
     tool: text(payload.toolName),
+    sessionId: text(session.id),
+    transcriptPath: text(session.transcriptPath),
     interrupted: payload.interrupted === true,
     sessionBoundary: payload.sessionBoundary === true
   }

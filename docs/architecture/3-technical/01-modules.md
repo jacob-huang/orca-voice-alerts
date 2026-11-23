@@ -12,6 +12,7 @@ flowchart TD
   details["src/details.ts<br/>Detail lookup"]
   message["src/message.ts<br/>Sentence builder"]
   speaker["src/speaker.ts<br/>Speech queue, Voice backends"]
+  transcript["src/transcript.ts<br/>Sentence builder"]
   orcaapi[["orca/worker<br/>types only"]]
   node[["node:fs, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
 
@@ -19,10 +20,15 @@ flowchart TD
   worker --> details
   worker --> describe
   worker --> speaker
+  worker --> transcript
+  worker --> message
+  worker --> node
   worker -.-> orcaapi
   describe --> message
   describe -.-> alerts
   describe -.-> details
+  describe -.-> transcript
+  transcript --> node
   message -.-> alerts
   details --> node
   speaker --> node
@@ -30,7 +36,7 @@ flowchart TD
 
 Solid arrows import code. Dotted arrows import types only. Test files are not shown.
 
-Only `worker.ts` uses the Orca API. Only `details.ts` and `speaker.ts` use Node.js modules. The other three modules are pure logic. (code: alerts.ts)
+Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcript.ts` read files or start processes. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
 
 ## The modules
 
@@ -51,8 +57,8 @@ Only `worker.ts` uses the Orca API. Only `details.ts` and `speaker.ts` use Node.
 ### `src/describe.ts`
 
 - **Logical parts:** Sentence builder, Detail lookup.
-- **Exports:** `createDescriber`, `isFresh`, and the type `SpokenSettings`.
-- **Job:** collects the sentence parts for one alert. It reads details, retries until they are fresh, remembers titles, and applies the settings.
+- **Exports:** `createDescriber`, `isFresh`, and the types `SpokenSettings`, `ListedAgent` and `Workspace`.
+- **Job:** collects the sentence parts for one alert. It reads details, retries until they are fresh, takes the agent's row from Orca's agent list, reads the agent's record of its turn, remembers titles and spoken messages, and applies the settings.
 - **Tests:** `src/describe.test.ts`.
 
 ### `src/details.ts`
@@ -66,14 +72,21 @@ Only `worker.ts` uses the Orca API. Only `details.ts` and `speaker.ts` use Node.
 ### `src/message.ts`
 
 - **Logical part:** Sentence builder.
-- **Exports:** `compose`, `firstSentence`, `speakableQuestion`, `cleanTitle`, `agentLabel`, `clockTime`.
-- **Job:** turns raw text into words that are safe and clear to speak, and puts the parts into one sentence.
+- **Exports:** `compose`, `firstSentence`, `speakableQuestion`, `cleanTitle`, `cleanTask`, `agentLabel`, `hostLabel`, `subAgents`, `clockTime`.
+- **Job:** turns raw text into words that are safe and clear to speak, and puts the parts into the fixed form.
 - **Tests:** `src/message.test.ts`.
+
+### `src/transcript.ts`
+
+- **Logical part:** Sentence builder.
+- **Exports:** `readTurnRecord`, `findTranscript`, `lastMessageIn`, `runningSubAgents`, `claudeDir`, and the type `TurnRecord`.
+- **Job:** reads the Claude agent's own record of its turn: the message that ended it, and the number of subagents that are not finished. See [Claude transcript](08-claude-transcript.md).
+- **Tests:** `src/transcript.test.ts`.
 
 ### `src/speaker.ts`
 
 - **Logical parts:** Speech queue, Voice backends.
-- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
+- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
 - **Job:** speaks one sentence at a time, through Piper or the backup voice. See [Speech pipeline](04-speech-pipeline.md).
 - **Tests:** `src/speaker.test.ts`, `src/platform.test.ts`.
 

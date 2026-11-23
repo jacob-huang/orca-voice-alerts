@@ -143,3 +143,19 @@ test('words per minute stay in a usable range', () => {
   assert.equal(wordsPerMinute(100), 263)
   assert.equal(wordsPerMinute(-100), 88)
 })
+
+test('Piper gets the model file of the chosen voice', async () => {
+  const { dir, log } = setup()
+  const piper = stub(dir, 'piper-model', `
+cat > /dev/null
+while [ $# -gt 0 ]; do
+  case "$1" in --model) echo "model=$2" >> "${log}" ;; --output_file) shift; echo wav > "$1" ;; esac
+  shift
+done`)
+  const player = stub(dir, 'afplay', 'true')
+  const runner = createPiper(player, piper, (name) => `/voices/${name ?? 'default'}.onnx`)
+  const speak = (name?: string) => new Promise<Error | null>((resolve) => void runner.speak('Agent in home completed', { rate: 0, volume: 100, name }, resolve))
+  assert.equal(await speak('amy'), null)
+  assert.equal(await speak(), null)
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), ['model=/voices/amy.onnx', 'model=/voices/default.onnx'])
+})

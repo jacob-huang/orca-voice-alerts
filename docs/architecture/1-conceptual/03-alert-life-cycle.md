@@ -31,15 +31,16 @@ flowchart TD
 3. **The plugin finds the phase.** The [phase](../glossary.md#phase) is the plugin's own name for what the pane does now. The plugin speaks only when the phase changes.
 4. **The plugin waits.** The new phase must stay for 1.5 seconds. Thus a short state, such as a quick permission prompt, makes no sound. (code: alerts.ts createAlerts)
 5. **The plugin checks the settings.** Each [alert kind](../glossary.md#alert-kind) has its own setting, and mute stops new alerts.
-6. **The plugin makes the sentence.** It collects the sentence parts from the event, from Orca, and from the status store.
+6. **The plugin makes the sentence.** It collects the sentence parts from the event, from Orca, from the status store, and from the agent's own record of its turn.
 7. **The plugin speaks.** It speaks one sentence at a time, in order.
 
-## The three alert kinds
+## The four alert kinds
 
 | Kind | When it happens | How part |
 |---|---|---|
 | Needs input | The agent asks a question, or waits for approval to use a tool | needs input, or needs approval |
-| Finished | The agent ends its turn with no failure | finished |
+| Partly done | The main agent ends its turn with no failure, and its subagents still run | is partly done |
+| Finished | The agent ends its turn with no failure, and nothing still runs | completed |
 | Failed | The agent ends its turn with a failure | failed |
 
 (code: alerts.ts phaseOf; describe.ts describe)

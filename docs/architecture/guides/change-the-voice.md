@@ -1,22 +1,26 @@
 # Guide: change the voice
 
-For feature developers. This guide has two procedures: change the Piper voice model, and add a new speech backend.
+For feature developers. This guide has two procedures: add a Piper voice to the list, and add a new speech backend.
 
 Read first: [Speech pipeline](../3-technical/04-speech-pipeline.md), and decisions [0001](../decisions/0001-local-speech-with-fallback.md) and [0007](../decisions/0007-one-phrase-at-a-time.md).
 
-## Change the Piper voice model
+## Add a Piper voice to the list
 
-The plugin uses one model on every machine. The path is fixed in the code.
+The person chooses the voice in the **Voice** setting. The list is fixed in the code and in the manifest. See [Speech pipeline](../3-technical/04-speech-pipeline.md#the-voice) and decision [0014](../decisions/0014-choose-the-voice-from-a-list.md).
 
 1. Choose a Piper voice, and download it on your machine. For the download command, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
-2. Change `PIPER_MODEL` in `src/speaker.ts` to the new file name.
-3. Change the download command in `RUNBOOK.md` step 4, so that new machines get the new model.
-4. Run `orca plugin test .`.
-5. Load the folder, run **Voice Alerts: Say a test phrase**, and listen.
-6. Make a release. (see README.md, Release)
-7. Tell the people who use the plugin to download the new model on their machines.
+2. Add a short key and the model name to `PIPER_VOICES` in `src/speaker.ts`.
+3. Add the key to `enum`, and its name to `enumLabels`, in the `voice` setting in `orca-plugin.json`. Keep the order of `PIPER_VOICES`, with `system` last.
+4. Add the model to the download command in `RUNBOOK.md` step 4, so that new machines get it.
+5. Add the voice to the table in [Speech pipeline](../3-technical/04-speech-pipeline.md#the-voice), and to the `voice` row in [Settings](../3-technical/05-settings.md).
+6. Run `orca plugin test .`. A test checks that the manifest and the code have the same list.
+7. Load the folder, choose the voice in Settings, run **Voice Alerts: Say a test phrase**, and listen.
+8. Make a release. (see README.md, Release)
+9. Tell the people who use the plugin to download the new model on their machines.
 
-**Caution:** a machine without the new model uses the system voice. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)
+To change the default voice, change `DEFAULT_VOICE` in `src/speaker.ts` and `default` in the manifest.
+
+**Caution:** a machine without the model of the chosen voice uses the system voice. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)
 
 ## Add a speech backend
 

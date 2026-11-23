@@ -1,12 +1,18 @@
 // Orca transpiles this file when it loads: no build step.
+import { hostname } from 'node:os'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
 import { readDetails as readStatusFile, type AgentDetails } from './details'
-import { createDescriber } from './describe'
+import { createDescriber, type Workspace } from './describe'
+import { hostLabel } from './message'
+import { readTurnRecord, type TurnRecord } from './transcript'
 import { createSpeaker, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
+  turnRecord?: (sessionId: string, transcriptPath?: string) => Promise<TurnRecord | null>
+  /** This machine's name, which tests set. */
+  hostName?: string
   graceMs?: number
   settleMs?: number
   retryMs?: number
@@ -30,7 +36,11 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     runner,
     voice: async () => {
       const settings = await readSettings()
-      return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100) }
+      return {
+        rate: Number(settings.rate ?? 0),
+        volume: Number(settings.volume ?? 100),
+        name: typeof settings.voice === 'string' ? settings.voice : undefined
+      }
     },
     onError: (error) => {
       // Alerts someone relies on must not fail silently: say so once on screen, then only log.
@@ -43,23 +53,47 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     }
   })
 
-  const workspaceName = async (workspaceId: string | null) => {
-    if (!workspaceId) return null
+  const localHost = hostLabel(options.hostName ?? hostname())
+
+  const workspaceOf = async (event: AgentStatusEvent): Promise<Workspace> => {
+    if (!event.workspaceId) return { name: null, host: localHost, remote: false }
     // Some live workspaces are missing from the list, and a failed lookup should not cost the name.
-    const listed = await orca.host.call('workspace.list', {}).catch(() => null)
-    return listed?.workspaces.find((workspace) => workspace.id === workspaceId)?.name ?? nameFromId(workspaceId)
+    const rows = (await orca.host.call('workspace.list', {}).catch(() => null))?.workspaces ?? []
+    // A worktree's row carries the list id, and its name there is its branch: only its host is taken from that row.
+    const hostId = rows.find((row) => row.id === event.workspaceListId || row.id === event.workspaceId)?.hostId
+    const remote = typeof hostId === 'string' && hostId !== 'local'
+    return {
+      name: rows.find((row) => row.id === event.workspaceId)?.name ?? nameFromId(event.workspaceId),
+      // Orca gives plugins the id of a remote host, but not its name.
+      host: remote ? 'another machine' : localHost,
+      remote
+    }
+  }
+
+  // Orca's own list names the agent kind and a dispatched task, and has them before its status store does.
+  const listedAgent = async (event: AgentStatusEvent) => {
+    if (!event.terminalId && !event.sessionId) return null
+    // Before host API 1.10 the call takes no workspace and lists the focused one only.
+    const named = event.workspaceId && (orca.api.major > 1 || orca.api.minor >= 10)
+    const { agents } = await orca.host.call('agents.list', named ? { workspaceId: event.workspaceId! } : undefined)
+    const row =
+      agents.find((agent) => event.terminalId && agent.terminalId === event.terminalId) ??
+      agents.find((agent) => event.sessionId && agent.sessionId === event.sessionId)
+    return row ? { agentType: row.agent ?? undefined, task: row.task?.title } : null
   }
 
   let reportedDbError = false
   const onDbError = (error: Error) => {
     // Once is enough to show Orca changed its database; every alert would flood the log.
-    if (!reportedDbError) orca.log(`could not read Orca's status database, so alerts leave out the agent type and What: ${error.message}`)
+    if (!reportedDbError) orca.log(`could not read Orca's status database, so alerts leave out What and can leave out the agent type: ${error.message}`)
     reportedDbError = true
   }
 
   const describer = createDescriber({
     readDetails: options.readDetails ?? ((paneKey) => readStatusFile(paneKey, { onError: onDbError })),
-    workspaceName,
+    listedAgent,
+    turnRecord: options.turnRecord ?? readTurnRecord,
+    workspace: workspaceOf,
     retryMs: options.retryMs,
     log: (message) => orca.log(message),
     settings: async () => {
@@ -68,7 +102,9 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
         time: settings.speakTime !== false,
         agentType: settings.speakAgentType !== false,
         title: settings.speakTitle !== false,
-        what: settings.speakWhat !== false
+        what: settings.speakWhat !== false,
+        host: settings.speakHost !== false,
+        remote: settings.announceRemote === true
       }
     }
   })

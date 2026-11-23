@@ -1,21 +1,54 @@
 import { assert, test } from 'orca/testing'
-import { agentLabel, cleanTitle, clockTime, compose, firstSentence, speakableQuestion } from './message'
+import { agentLabel, cleanTask, cleanTitle, clockTime, compose, firstSentence, hostLabel, speakableQuestion, subAgents } from './message'
 
-const parts = { kind: 'finished' as const, when: '2:41 PM', agent: 'Claude', title: 'CEO brief', where: 'orca', what: 'Drafted the three-page brief' }
+const parts = { kind: 'finished' as const, when: '2:41 PM', agent: 'Claude', where: 'orca', host: 'devbox1', task: 'CEO brief', what: 'Drafted the three-page brief' }
 
 test('the fixed format, and empty parts dropped', () => {
-  assert.equal(compose(parts), '2:41 PM. Claude agent, CEO brief, in orca, finished: Drafted the three-page brief.')
-  assert.equal(compose({ ...parts, title: null, what: null }), '2:41 PM. Claude agent, in orca, finished.')
-  assert.equal(compose({ ...parts, agent: null, what: null }), '2:41 PM. CEO brief, in orca, finished.')
-  assert.equal(compose({ ...parts, agent: null, title: null, what: null }), '2:41 PM. Agent in orca finished.')
-  assert.equal(compose({ ...parts, agent: null, title: null, where: null, what: null, when: null }), 'An agent finished.')
-  assert.equal(compose({ ...parts, when: null, what: null }), 'Claude agent, CEO brief, in orca, finished.')
+  assert.equal(compose(parts), '2:41 PM. Claude agent in orca on devbox1 completed. Task: CEO brief. Done: Drafted the three-page brief.')
+  assert.equal(compose({ ...parts, task: null, what: null }), '2:41 PM. Claude agent in orca on devbox1 completed.')
+  assert.equal(compose({ ...parts, agent: null, what: null }), '2:41 PM. An agent in orca on devbox1 completed. Task: CEO brief.')
+  assert.equal(compose({ ...parts, host: null, what: null }), '2:41 PM. Claude agent in orca completed. Task: CEO brief.')
+  assert.equal(compose({ ...parts, where: null, what: null }), '2:41 PM. Claude agent on devbox1 completed. Task: CEO brief.')
+  assert.equal(compose({ ...parts, agent: null, task: null, where: null, host: null, what: null, when: null }), 'An agent completed.')
+  assert.equal(compose({ ...parts, when: null, what: null }), 'Claude agent in orca on devbox1 completed. Task: CEO brief.')
+  assert.equal(compose({ ...parts, task: null }), '2:41 PM. Claude agent in orca on devbox1 completed. Done: Drafted the three-page brief.')
 })
 
-test('verbs, approval and questions', () => {
-  assert.equal(compose({ ...parts, kind: 'needsInput', what: 'Which database should I use?' }), '2:41 PM. Claude agent, CEO brief, in orca, needs input: Which database should I use?')
-  assert.equal(compose({ ...parts, kind: 'needsInput', how: 'needs approval', what: 'to use Bash' }), '2:41 PM. Claude agent, CEO brief, in orca, needs approval: to use Bash.')
-  assert.equal(compose({ ...parts, kind: 'failed', what: 'Tests could not start.' }), '2:41 PM. Claude agent, CEO brief, in orca, failed: Tests could not start.')
+test('partly done says what is done, then what is still in progress', () => {
+  const partly = { ...parts, kind: 'partlyDone' as const, what: 'Drafted the brief.', rest: '2 sub-agents' }
+  assert.equal(compose(partly), '2:41 PM. Claude agent in orca on devbox1 is partly done. Task: CEO brief. Done: Drafted the brief. Still in progress: 2 sub-agents.')
+  assert.equal(compose({ ...partly, what: null }), '2:41 PM. Claude agent in orca on devbox1 is partly done. Task: CEO brief. Still in progress: 2 sub-agents.')
+  assert.equal(subAgents(2), '2 sub-agents')
+  assert.equal(subAgents(1), '1 sub-agent')
+  assert.equal(subAgents(0), 'sub-agents')
+  assert.equal(subAgents(undefined), 'sub-agents')
+})
+
+test('verbs, approval and questions have no Done label', () => {
+  assert.equal(compose({ ...parts, kind: 'needsInput', what: 'Which database should I use?' }), '2:41 PM. Claude agent in orca on devbox1 needs input. Task: CEO brief. Which database should I use?')
+  assert.equal(compose({ ...parts, kind: 'needsInput', how: 'needs approval', what: 'It wants to use Bash' }), '2:41 PM. Claude agent in orca on devbox1 needs approval. Task: CEO brief. It wants to use Bash.')
+  assert.equal(compose({ ...parts, kind: 'failed', what: 'Tests could not start.' }), '2:41 PM. Claude agent in orca on devbox1 failed. Task: CEO brief. Tests could not start.')
+})
+
+test('a task that ends its own sentence gets no second full stop', () => {
+  assert.equal(compose({ ...parts, task: 'Which voice is best?', what: null }), '2:41 PM. Claude agent in orca on devbox1 completed. Task: Which voice is best?')
+})
+
+test('a machine is named by the first label of its host name', () => {
+  assert.equal(hostLabel('devbox1'), 'devbox1')
+  assert.equal(hostLabel('laptop1.local'), 'laptop1')
+  assert.equal(hostLabel('M795S7'), 'M795S7')
+  assert.equal(hostLabel('bad name; rm -rf'), null)
+  assert.equal(hostLabel(''), null)
+  assert.equal(hostLabel(undefined), null)
+})
+
+test('a dispatched task title is cleaned like a title, with the safeguards of What', () => {
+  assert.equal(cleanTask('Fix the login bug', 'orca'), 'Fix the login bug')
+  assert.equal(cleanTask('Fix the `login` bug in /home/alex/project/src/speaker.ts and add a test', 'orca'), 'Fix the login bug in speaker.ts')
+  assert.equal(cleanTask('Rotate key zz_fake_abcdefghijklmnopqrstuvwxyz123456', 'orca'), null)
+  assert.equal(cleanTask('   ', 'orca'), null)
+  assert.equal(cleanTask(undefined, 'orca'), null)
 })
 
 test('titles from real agents', () => {

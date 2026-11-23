@@ -137,3 +137,12 @@ test('a database with another layout is reported, not thrown', async () => {
   assert.equal(await readDetails('p1', { db: path, json: join(dir, 'none.json'), onError: (e) => errors.push(e.message) }), null)
   assert.match(errors[0] ?? '', /no such table/)
 })
+
+test("the agent's own session and transcript path come from the entry, not its payload", () => {
+  const entry = { payload: { state: 'done' }, providerSession: { key: 'session_id', id: 's-1', transcriptPath: '/home/me/.claude/projects/p/s-1.jsonl' } }
+  const details = pickEntry(entry)
+  assert.equal(details?.sessionId, 's-1')
+  assert.equal(details?.transcriptPath, '/home/me/.claude/projects/p/s-1.jsonl')
+  assert.equal(pickEntry({ payload: { state: 'done' } })?.transcriptPath, undefined)
+  assert.equal(pickEntry({ payload: { state: 'done' }, providerSession: 'odd' })?.sessionId, undefined)
+})

@@ -2,7 +2,7 @@
 
 ## Status
 
-Recorded after the fact.
+Replaced by [0011](0011-short-labelled-sentences.md). It was recorded after the fact.
 
 ## Context
 

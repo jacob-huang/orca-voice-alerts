@@ -48,9 +48,12 @@ flowchart TD
 
 | Failure | The person gets | Log line |
 |---|---|---|
-| The database cannot be read | Details from the JSON file if it exists. Otherwise a sentence without the agent type and What. | `could not read Orca's status database, so alerts leave out the agent type and What: <error>`, once only |
-| The details are not fresh | A sentence without What. The agent type stays if an older entry has it. | `no fresh details for <pane key>`, with `: file has <state>` when an older entry exists |
-| No store, or no entry for the pane | A sentence without the agent type and What | `no fresh details for <pane key>` |
+| The database cannot be read | Details from the JSON file if it exists. Otherwise a sentence without What. The agent type stays if Orca's agent list has it. | `could not read Orca's status database, so alerts leave out What and can leave out the agent type: <error>`, once only |
+| The details are not fresh | A sentence without What, unless the Claude agent's transcript has the message that ended the turn. The agent type stays if Orca's agent list or an older entry has it. | `no fresh details for <pane key>`, with `: file has <state>` when an older entry exists |
+| No store, or no entry for the pane | A sentence without What, unless the Claude agent's transcript has the message. The agent type stays if Orca's agent list has it. | `no fresh details for <pane key>` |
+| The Claude agent's transcript is missing, cannot be read, or does not end with a message | A sentence without What, unless fresh details have it. A partly done alert says "Still in progress: sub-agents" with no number. | None |
+| The workspace list fails, or does not have the workspace | The workspace name from the workspace id. The agent counts as on this machine. | None |
+| Orca's agent list fails, or does not have the agent | The agent type from the status store, if an entry has it. The Task part from the pane title. | None |
 
 When the database exists, the plugin does not use an old JSON file. The database is then the current record. (code: details.ts readDetails)
 

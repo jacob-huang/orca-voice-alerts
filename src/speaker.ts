@@ -5,8 +5,8 @@ import { lstatSync, readdirSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-/** The rate is -100..100 and the volume 0..100, as the settings give them. */
-export type Voice = { rate: number; volume: number }
+/** The rate is -100..100 and the volume 0..100, as the settings give them. The name is a key of the voice list. */
+export type Voice = { rate: number; volume: number; name?: string }
 
 export type SpeechRunner = {
   speak: (text: string, voice: Voice, done: (error: Error | null) => void) => { cancel: () => void }
@@ -65,7 +65,26 @@ export const spdSay: SpeechRunner = createSpdSay()
 
 const PIPER_HOME = join(homedir(), '.local/share/piper')
 const PIPER_BIN = join(PIPER_HOME, 'venv/bin/piper')
-const PIPER_MODEL = join(PIPER_HOME, 'voices/en_US-ryan-high.onnx')
+
+/** The Piper voices a person can choose, by the key of the Voice setting. The runbook installs these models. */
+export const PIPER_VOICES: Record<string, string> = {
+  ryan: 'en_US-ryan-high',
+  'lessac-high': 'en_US-lessac-high',
+  ljspeech: 'en_US-ljspeech-high',
+  cori: 'en_GB-cori-high',
+  lessac: 'en_US-lessac-medium',
+  amy: 'en_US-amy-medium'
+}
+export const DEFAULT_VOICE = 'ryan'
+/** The key that chooses the system voice, with no Piper at all. */
+export const SYSTEM_VOICE = 'system'
+
+/** The model file of a voice. A name that is not in the list counts as the default, so a bad setting cannot silence alerts. */
+export function modelFor(name: string | undefined, dir = join(PIPER_HOME, 'voices')): string {
+  // An own key only: a name such as "toString" must not find something on the object's prototype.
+  const known = name !== undefined && Object.hasOwn(PIPER_VOICES, name)
+  return join(dir, `${PIPER_VOICES[known ? name : DEFAULT_VOICE]}.onnx`)
+}
 
 /** Maps the -100..100 rate setting to Piper's length scale, where bigger is slower. */
 export function lengthScale(rate: number): number {
@@ -104,10 +123,18 @@ export function removeStaleWavs(dir = tmpdir(), now = Date.now()): number {
   return removed
 }
 
-/** The player's volume option: `-v` for afplay, `--volume` for pw-play. */
-export function createPiper(player: string, bin = PIPER_BIN, model = PIPER_MODEL, volumeFlag = '-v'): SpeechRunner {
+/**
+ * The model is one file, or a function that finds the file of the chosen voice.
+ * The player's volume option: `-v` for afplay, `--volume` for pw-play.
+ */
+export function createPiper(
+  player: string,
+  bin = PIPER_BIN,
+  model: string | ((name: string | undefined) => string) = modelFor,
+  volumeFlag = '-v'
+): SpeechRunner {
   return {
-    speak(text, { rate, volume }, done) {
+    speak(text, { rate, volume, name }, done) {
       const wav = join(tmpdir(), `voice-alerts-${randomUUID()}.wav`)
       let child: ChildProcess | null = null
       let cancelled = false
@@ -117,7 +144,7 @@ export function createPiper(player: string, bin = PIPER_BIN, model = PIPER_MODEL
       }
       child = execFile(
         bin,
-        ['--model', model, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
+        ['--model', typeof model === 'function' ? model(name) : model, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
         { timeout: SPEAK_TIMEOUT_MS },
         (error) => {
           if (error || cancelled) return finish(error)
@@ -170,12 +197,15 @@ export function runnersFor(platform: NodeJS.Platform): {
   return {
     player,
     volumeFlag,
-    primary: createPiper(player, PIPER_BIN, PIPER_MODEL, volumeFlag),
+    primary: createPiper(player, PIPER_BIN, modelFor, volumeFlag),
     backup: mac ? createMacSay() : spdSay
   }
 }
 
-/** Tries the preferred voice, then the backup, so a broken voice cannot silence an alert. */
+/**
+ * Tries the preferred voice, then the backup, so a broken voice cannot silence an alert.
+ * A person who chose the system voice gets the backup at once.
+ */
 export function withFallback(
   primary: SpeechRunner,
   backup: SpeechRunner,
@@ -183,6 +213,7 @@ export function withFallback(
 ): SpeechRunner {
   return {
     speak(text, voice, done) {
+      if (voice.name === SYSTEM_VOICE) return backup.speak(text, voice, done)
       let cancelled = false
       let active: { cancel: () => void } | null = null
       active = primary.speak(text, voice, (error) => {

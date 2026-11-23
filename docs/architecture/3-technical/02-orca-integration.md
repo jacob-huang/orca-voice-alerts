@@ -9,7 +9,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | Field | Value | Meaning |
 |---|---|---|
 | `id` | `voice-alerts` | With the [publisher](../glossary.md#publisher), this makes the [plugin key](../glossary.md#plugin-key), such as `jacob-huang.voice-alerts`. |
-| `engines.orca` | `>=1.4.248` | The oldest Orca that can run the plugin. |
+| `engines.orca` | `>=1.4.272` | The oldest Orca that can run the plugin. It is the version on which the Voice list, the agent list call and the partly done rule were run. An older Orca keeps release 0.3.1, which the catalog still lists. |
 | `execution` | `trusted-worker` | The code runs in its own Node.js process. See [trusted worker](../glossary.md#trusted-worker). |
 | `pluginApi` | `1` | The version of Orca's plugin API. |
 | `main` | `src/worker.ts` | The file that Orca loads. |
@@ -55,14 +55,24 @@ These are all the calls that the worker makes. (code: worker.ts start)
 | `orca.host.call("settings.get")` | At start, before each alert, each sentence, and each mute | Reads the current settings. |
 | `orca.host.call("settings.set")` | On mute or unmute | Writes the `muted` setting. |
 | `orca.host.call("statusBar.update")` | At start, on mute, and on the first speech failure | Shows **Voice on**, **Voice muted** or **Voice failed**. |
-| `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name. |
+| `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name and its host. |
+| `orca.host.call("agents.list")` | Before each alert whose event has a terminal id or a session id | Finds the agent type and the title of a dispatched task. |
+| `orca.api` | Before each `agents.list` call | Tells if the call can name a workspace. |
 | `orca.log` | For events, sentences and errors | Writes the plugin log. |
+
+From host API 1.10, `agents.list` takes a workspace id, and the worker gives it the event's. Before 1.10 the call lists only the focused workspace, so an agent in a different workspace has no row. The worker takes the row with the event's terminal id, or else its session id, and never chooses a row by its title. (code: worker.ts start listedAgent) (observed: Orca 1.4.272, host API 1.10, 2026-11-23)
 
 ## The status event
 
-The worker uses these fields of `agent.status.changed`: `paneKey`, `state`, `workspaceId`, `title`, `receivedAt`, `mainAgent.state` and `mainAgent.outcome`. (code: alerts.ts AgentStatusEvent)
+The worker uses these fields of `agent.status.changed`: `paneKey`, `terminalId`, `sessionId`, `state`, `workspaceId`, `workspaceListId`, `title`, `receivedAt`, `mainAgent.state` and `mainAgent.outcome`. (code: alerts.ts AgentStatusEvent)
 
 The type `AgentStatusEvent` in `alerts.ts` lists only these fields. Orca's own type can have more.
+
+## The workspace and its host
+
+A folder's row in the workspace list has the event's `workspaceId` as its id. A worktree's row has the event's `workspaceListId`, and its name there is the branch, such as `main`. Thus the worker takes the name from a row only when the row's id is the `workspaceId`, and otherwise from the folder in the `workspaceId`. It takes the host from the row with either id. (code: worker.ts start workspaceOf) (observed: Orca 1.4.272, 2026-11-23)
+
+The row's `hostId` is `local`, `ssh:` and an id, or `runtime:` and an id. Orca gives plugins no name for a remote host. Thus the worker speaks this machine's host name for `local`, and "another machine" for all other hosts. A workspace with no row counts as on this machine. The remote case is tested with stand-in data only. No remote workspace was in the list when this was written.
 
 ## The reduced environment
 

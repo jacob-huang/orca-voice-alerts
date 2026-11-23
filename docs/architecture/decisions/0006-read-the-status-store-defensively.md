@@ -6,7 +6,7 @@ Recorded after the fact.
 
 ## Context
 
-The agent type, the message and the question are not in the status event. Orca keeps them in its status store. Orca does not document this store, and it changed the format in 1.4.261.
+The agent type, the message and the question are not in the status event. Orca keeps them in its status store. Since decision [0011](0011-short-labelled-sentences.md), the agent type comes from Orca's agent list first, and from the store only when the list gives none. Orca does not document this store, and it changed the format in 1.4.261.
 
 ## Decision
 
@@ -21,7 +21,7 @@ The agent type, the message and the question are not in the status event. Orca k
 
 - When Orca changes the store, alerts continue, with fewer parts.
 - A maintainer must check the store after each Orca upgrade. (see RUNBOOK.md, After upgrading Orca)
-- Agents in Orca's chat have no row, so their alerts have no agent type or What. (observed: Orca 1.4.261, 2026-11-17)
+- Agents in Orca's chat have no row, so their alerts have no What, and no agent type from the store. (observed: Orca 1.4.261, 2026-11-17)
 
 ## Evidence
 

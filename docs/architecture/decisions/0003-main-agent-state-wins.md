@@ -2,7 +2,7 @@
 
 ## Status
 
-Recorded after the fact.
+Recorded after the fact. Changed by [0012](0012-partly-done-and-completed.md): a main agent that is done in a pane that is not done is partly done, not finished.
 
 ## Context
 

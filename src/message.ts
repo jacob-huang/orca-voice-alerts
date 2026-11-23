@@ -1,4 +1,5 @@
-// Builds the spoken sentence: "{When}. {Who}, in {Where}, {How}: {What}." Empty parts are dropped.
+// Builds the spoken alert: "{When}. {Who} in {Where} on {Host} {How}. Task: {Task}. Done: {What}. Still in progress: {Rest}."
+// Empty parts are dropped.
 import type { AlertKind } from './alerts'
 
 const AGENT_LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex', pi: 'Pi', omp: 'O M P', grok: 'Grok' }
@@ -14,6 +15,18 @@ export function agentLabel(agentType: string | undefined): string | null {
   return /^[a-z][a-z0-9-]{0,20}$/i.test(agentType) && agentType !== 'unknown'
     ? agentType[0].toUpperCase() + agentType.slice(1)
     : null
+}
+
+/** A spoken name for a machine: the first label of its host name, or null when that is not a plain name. */
+export function hostLabel(name: string | undefined): string | null {
+  const label = name?.trim().split('.')[0] ?? ''
+  return /^[a-z0-9][a-z0-9-]{0,62}$/i.test(label) ? label : null
+}
+
+/** What still runs under an agent whose own turn ended. The count is said only when it is known. */
+export function subAgents(running: number | undefined): string {
+  if (!running || running < 1) return 'sub-agents'
+  return running === 1 ? '1 sub-agent' : `${running} sub-agents`
 }
 
 /** A spoken name for a terminal title, or null when it says nothing about the task. */
@@ -38,6 +51,12 @@ export function cleanTitle(title: string | undefined, where: string | null): str
 
 /** Long unbroken strings are likely keys or hashes: nothing to read aloud, and maybe a secret. */
 const looksSecret = (value: string) => /[A-Za-z0-9_+/=-]{32,}/.test(value)
+
+/** A spoken name for a dispatched task. Whoever dispatched it wrote the text, so it gets the safeguards of What. */
+export function cleanTask(task: string | undefined, where: string | null): string | null {
+  if (!task || looksSecret(task.replace(/https?:\/\/\S+/g, ''))) return null
+  return cleanTitle(speakable(task), where)
+}
 
 function speakable(value: string): string {
   return value
@@ -78,23 +97,44 @@ export type SpokenParts = {
   kind: AlertKind
   when: string | null
   agent: string | null
-  title: string | null
   where: string | null
+  /** The machine that the workspace is on. */
+  host: string | null
   /** Replaces the plain verb, for "needs approval". */
   how?: string
+  /** What the agent is working on: a dispatched task's title, or the title on its terminal tab. */
+  task: string | null
   what: string | null
+  /** What still runs, for "is partly done". */
+  rest?: string | null
 }
 
-const VERBS: Record<AlertKind, string> = { needsInput: 'needs input', finished: 'finished', failed: 'failed' }
+// "completed" means that nothing is left: an agent whose sub-agents still run "is partly done".
+const VERBS: Record<AlertKind, string> = {
+  needsInput: 'needs input',
+  partlyDone: 'is partly done',
+  finished: 'completed',
+  failed: 'failed'
+}
 
+const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`)
+
+// Short sentences, because a listener cannot see punctuation: who, where and how first, then the task
+// under its own label, then what is done, and last what still runs.
 export function compose(parts: SpokenParts): string {
-  const how = parts.how ?? VERBS[parts.kind]
-  const who = [parts.agent && `${parts.agent} agent`, parts.title].filter(Boolean).join(', ')
-  let head: string
-  if (who) head = [who, parts.where && `in ${parts.where}`, how].filter(Boolean).join(', ')
-  else head = parts.where ? `Agent in ${parts.where} ${how}` : `An agent ${how}`
-
-  let sentence = parts.what ? `${head}: ${parts.what}` : head
-  if (!/[.!?]$/.test(sentence)) sentence += '.'
-  return parts.when ? `${parts.when}. ${sentence}` : sentence
+  const who = parts.agent ? `${parts.agent} agent` : 'An agent'
+  const head = [who, parts.where && `in ${parts.where}`, parts.host && `on ${parts.host}`, parts.how ?? VERBS[parts.kind]]
+    .filter(Boolean)
+    .join(' ')
+  const ended = parts.kind === 'finished' || parts.kind === 'partlyDone'
+  return [
+    parts.when,
+    head,
+    parts.task && `Task: ${parts.task}`,
+    parts.what && ended ? `Done: ${parts.what}` : parts.what,
+    parts.rest && `Still in progress: ${parts.rest}`
+  ]
+    .filter((part): part is string => Boolean(part))
+    .map(asSentence)
+    .join(' ')
 }
