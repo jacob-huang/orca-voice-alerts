@@ -16,6 +16,37 @@
       ],
       "releases": [
         {
+          "version": "0.4.1",
+          "commit": "9f8c6d1edf9410a6ba9eeca416608e673b5e0355",
+          "contentHash": "4d5e7af4d1aa0d43eb94ddd5a02c6cfa0bbdb69ef7d5bdb900f8c7571c7430dd",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.272",
+          "name": "Voice Alerts",
+          "contributes": [
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Mute or unmute"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Say a test phrase"
+            },
+            {
+              "kind": "events",
+              "name": "agent.status.changed"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Voice on"
+            }
+          ],
+          "capabilities": [
+            "agent:read",
+            "workspace:read",
+            "settings:own"
+          ]
+        },
+        {
           "version": "0.4.0",
           "commit": "93c6ef3e59b903e5588bf73a535e85db66064a7c",
           "contentHash": "4f9b00f7e24e62512fc98c53749ebc73db808a6e284a9bb303dd6f4c0dfde367",
