@@ -64,9 +64,12 @@ function speakable(value: string): string {
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, 'a link')
     .replace(/(?:~|\.{0,2})?(?:\/[\w.@-]+){2,}\/?/g, (path) => path.split('/').filter(Boolean).at(-1) ?? '')
-    .replace(/[`*_#>|]/g, ' ')
+    // Code marks sit against their word, so they go without a trace: "(`a1b2`)" must not become "(a1b2 )".
+    .replace(/`/g, '')
+    .replace(/[*_#>|]/g, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/\s+([.,;:!?)\]])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
     .trim()
 }
 

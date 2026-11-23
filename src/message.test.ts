@@ -98,6 +98,14 @@ test('paths, links and code are made speakable; likely secrets are not read at a
   assert.equal(firstSentence('Ran the tool.\n```\nsecret stuff\n```'), 'Ran the tool.')
 })
 
+test('removed marks leave no stray space inside brackets or before punctuation', () => {
+  assert.equal(firstSentence('The rewrite is pushed to `main` (commit `32963f8`), and the branch matches.'), 'The rewrite is pushed to main (commit 32963f8), and the branch matches.')
+  assert.equal(firstSentence('It now passes (**all** 102 tests) on [`main`] today.'), 'It now passes (all 102 tests) on [main] today.')
+  assert.equal(firstSentence('Renamed `old_name` to `new_name`; the tests pass.'), 'Renamed old name to new name; the tests pass.')
+  assert.equal(speakableQuestion('Should I use `pnpm` (not `npm`)?'), 'Should I use pnpm (not npm)?')
+  assert.equal(cleanTask('Fix `login` (urgent)', 'orca'), 'Fix login (urgent)')
+})
+
 test('the time reads like a clock', () => {
   assert.match(clockTime(new Date(2026, 10, 6, 14, 41).getTime()), /^2:41\sPM$/)
   assert.match(clockTime(new Date(2026, 10, 6, 9, 5).getTime()), /^9:05\sAM$/)
