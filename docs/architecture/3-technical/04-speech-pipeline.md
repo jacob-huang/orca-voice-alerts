@@ -59,7 +59,9 @@ The **Voice** setting chooses the voice. The worker reads it before each sentenc
 
 - Each voice in the list has one speaker. `en_US-libritts-high` is not in the list, because it has 904 speakers and no one voice. (observed: Piper 1.8.0, 2026-11-23)
 - A value that is not in the list counts as `ryan`. Thus a bad setting cannot silence alerts, and cannot point to a file outside the voices folder.
-- If the model of the chosen voice is not on the machine, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules).
+- If the model of the chosen voice is not on the machine, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules). The status bar then shows **Voice missing**, with the missing file in its tooltip, and the log says `voice missing` for each sentence. (code: speaker.ts missingModel; worker.ts start showStatus)
+- A voice needs two files: the model, `<model>.onnx`, and its settings file, `<model>.onnx.json`. A download that stopped halfway can leave one without the other. Piper fails without either, so the plugin calls the voice missing if either is absent. (observed: Piper 1.8.0, 2026-11-23)
+- The plugin checks for the files at start, on unmute, before each sentence, and when a setting changes. It does not watch the folder. Thus after a download the warning clears at the next alert.
 - The list in `orca-plugin.json` must be the same as the list in the code. A test checks this. (code: speaker.test.ts)
 
 ## The queue

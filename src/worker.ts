@@ -30,14 +30,14 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   const missingModel = options.missingModel ?? missingOnDisk
 
   // What the status bar shows now, so that a phrase changes it only when the state changed.
+  // It is kept only once Orca took the update, so an update that failed is tried again.
   let shown: string | undefined
-  const showStatus = async (settings: Settings) => {
+  const applyStatus = async (settings: Settings) => {
     const muted = settings.muted === true
     // Muted comes first: the item is the mute switch, and nothing speaks to make the voice matter.
     const missing = muted ? null : missingModel(voiceName(settings))
     const state = muted ? 'muted' : missing ? `missing ${missing}` : 'on'
     if (state === shown) return
-    shown = state
     await orca.host.call(
       'statusBar.update',
       missing
@@ -54,7 +54,13 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
             tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
           }
     )
+    shown = state
   }
+
+  // One update at a time: two that start together would both be sent, or could land in the wrong order.
+  let showing: Promise<void> = Promise.resolve()
+  const inTurn = (update: () => Promise<void>) => (showing = showing.catch(() => {}).then(update))
+  const showStatus = (settings: Settings) => inTurn(() => applyStatus(settings))
 
   let reportedFailure = false
   const speaker = createSpeaker({
@@ -74,11 +80,20 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
       orca.log(`speech failed: ${error.message}`)
       if (reportedFailure) return
       reportedFailure = true
-      shown = 'failed'
-      void orca.host
-        .call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: error.message })
-        .catch(() => {})
+      void inTurn(async () => {
+        await orca.host.call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: error.message })
+        shown = 'failed'
+      }).catch(() => {})
     }
+  })
+
+  // The person can choose another voice in Settings, or one that is not on this machine.
+  // The status bar shows that at once, and does not wait for the next alert.
+  const watching = orca.settings.onDidChange(() => {
+    if (reportedFailure) return
+    void readSettings()
+      .then(showStatus)
+      .catch(() => {})
   })
 
   const localHost = hostLabel(options.hostName ?? hostname())
@@ -163,7 +178,6 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     await orca.host.call('settings.set', { key: 'muted', value: muted })
     if (muted) speaker.stop()
     reportedFailure = false
-    shown = undefined
     await showStatus({ ...(await readSettings()), muted })
     return muted ? 'Voice alerts muted' : 'Voice alerts on'
   })
@@ -180,6 +194,7 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     .catch((error) => orca.log(`could not read settings: ${String(error)}`))
 
   return () => {
+    watching.dispose()
     alerts.dispose()
     speaker.stop()
   }

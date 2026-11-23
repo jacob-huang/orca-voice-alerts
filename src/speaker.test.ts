@@ -161,11 +161,16 @@ test('each voice in the list has its model file, and an unknown name gets the de
   assert.equal(modelFor(SYSTEM_VOICE, '/voices'), fallback)
 })
 
-test('a voice is missing when its model file is not there; the system voice needs none', () => {
+test('a voice is missing when its model or its settings file is not there; the system voice needs none', () => {
   const dir = mkdtempSync(join(tmpdir(), 'voice-alerts-test-'))
   try {
     writeFileSync(join(dir, 'en_US-ryan-high.onnx'), '')
+    // A download that stopped halfway: Piper cannot use the model without its settings file.
+    assert.equal(missingModel('ryan', dir), 'en_US-ryan-high.onnx.json')
+    writeFileSync(join(dir, 'en_US-ryan-high.onnx.json'), '{}')
     assert.equal(missingModel('ryan', dir), null)
+    writeFileSync(join(dir, 'en_US-amy-medium.onnx.json'), '{}')
+    assert.equal(missingModel('amy', dir), 'en_US-amy-medium.onnx')
     assert.equal(missingModel('cori', dir), 'en_GB-cori-high.onnx')
     // An unknown name speaks with the default voice, so that is the file it needs.
     assert.equal(missingModel('nobody', dir), null)

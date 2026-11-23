@@ -44,7 +44,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcr
 
 - **Logical parts:** Event intake, Controls, Settings.
 - **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
-- **Job:** connects all other parts to Orca. It registers the event handler and the two commands, and keeps the status bar current.
+- **Job:** connects all other parts to Orca. It registers the event handler and the two commands, and keeps the status bar current: on, muted, voice missing or voice failed. It listens for setting changes, so that the status bar shows a new choice of voice at once.
 - **Tests:** `src/worker.test.ts`.
 
 ### `src/alerts.ts`
@@ -86,7 +86,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcr
 ### `src/speaker.ts`
 
 - **Logical parts:** Speech queue, Voice backends.
-- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
+- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `missingModel`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
 - **Job:** speaks one sentence at a time, through Piper or the backup voice. See [Speech pipeline](04-speech-pipeline.md).
 - **Tests:** `src/speaker.test.ts`, `src/platform.test.ts`.
 

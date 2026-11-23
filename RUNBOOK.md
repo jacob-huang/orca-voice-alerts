@@ -260,7 +260,7 @@ On `FAIL`, alerts still play, but they leave out What, and the agent type when O
 | Symptom | Cause and fix |
 |---|---|
 | Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. `Unable to find voice` after an update means the release added that voice: see [Voices added by a release](#voices-added-by-a-release). |
-| Status bar shows **Voice missing** | The chosen voice is not downloaded on this machine, so the system voice speaks. The tooltip names the file. Run the command under [Voices added by a release](#voices-added-by-a-release); the next alert clears the warning. |
+| Status bar shows **Voice missing** | The chosen voice is not downloaded on this machine, or its download stopped halfway, so the system voice speaks. The tooltip names the file that is absent. Run the command under [Voices added by a release](#voices-added-by-a-release); the next alert clears the warning. |
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
 | No `say:` line after the test phrase, right after removing the development copy | Seen once: real alerts spoke, but the command did not reach the installed copy until its worker restarted. Run `orca plugin restart jacob-huang.voice-alerts --json` and try again. |
 | No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |

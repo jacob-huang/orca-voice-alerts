@@ -208,3 +208,67 @@ test('a chosen voice that is not downloaded shows Voice missing, until it is the
   await settle()
   assert.deepEqual(shown(), ['Voice missing', 'Voice muted', 'Voice missing', 'Voice on'])
 })
+
+test('choosing another voice in Settings updates the status bar at once, with no alert', async () => {
+  const runner = silent()
+  const here = new Set(['ryan'])
+  const host = mockHost({ capabilities, settings: { voice: 'cori' }, results: { 'workspace.list': { workspaces: [], truncated: false }, 'agents.list': { agents: [] } } })
+  let orca: Parameters<typeof start>[0] | undefined
+  const module = {
+    default: (api: Parameters<typeof start>[0]) => {
+      orca = api
+      start(api, runner, { hostName: 'devbox1', turnRecord: async () => null, missingModel: (name) => (here.has(name ?? 'ryan') ? null : `${name}.onnx`) })
+    }
+  }
+  await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+  const shown = () => host.callsOf('statusBar.update').map((call: { text: string }) => call.text)
+  await settle()
+  assert.deepEqual(shown(), ['Voice missing'])
+  await orca!.settings.set('voice', 'ryan')
+  await settle()
+  assert.deepEqual(shown(), ['Voice missing', 'Voice on'])
+  // A setting that does not change the state sends nothing.
+  await orca!.settings.set('rate', 20)
+  await settle()
+  await orca!.settings.set('voice', 'amy')
+  await settle()
+  assert.deepEqual(shown(), ['Voice missing', 'Voice on', 'Voice missing'])
+  assert.equal(runner.said.length, 0)
+})
+
+test('a status bar update that fails is tried again at the next alert', async () => {
+  const runner = silent()
+  let fail = true
+  const host = mockHost({
+    capabilities,
+    settings: {},
+    results: {
+      'workspace.list': { workspaces: [], truncated: false },
+      'agents.list': { agents: [] },
+      'statusBar.update': () => {
+        if (fail) throw new Error('status bar is busy')
+        return { ok: true }
+      }
+    }
+  })
+  const module = { default: (api: Parameters<typeof start>[0]) => void start(api, runner, { hostName: 'devbox1', turnRecord: async () => null, missingModel: () => null }) }
+  const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+  await settle()
+  assert.equal(host.callsOf('statusBar.update').length, 1)
+  // The phrase is still spoken, and the update is sent again.
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(runner.said.length, 1)
+  assert.equal(host.callsOf('statusBar.update').length, 2)
+  fail = false
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(host.callsOf('statusBar.update').length, 3)
+  // Now Orca took it, so the next phrase sends nothing.
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(host.callsOf('statusBar.update').length, 3)
+  assert.equal(runner.said.length, 3)
+})

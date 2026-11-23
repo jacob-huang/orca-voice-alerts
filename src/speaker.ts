@@ -93,7 +93,9 @@ export function modelFor(name: string | undefined, dir = join(PIPER_HOME, 'voice
 export function missingModel(name: string | undefined, dir?: string): string | null {
   if (name === SYSTEM_VOICE) return null
   const model = modelFor(name, dir)
-  return existsSync(model) ? null : basename(model)
+  // Piper needs the model and the settings file beside it. A download that stopped halfway leaves one without the other.
+  const missing = [model, `${model}.json`].find((file) => !existsSync(file))
+  return missing ? basename(missing) : null
 }
 
 /** Maps the -100..100 rate setting to Piper's length scale, where bigger is slower. */
