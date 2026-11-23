@@ -1,36 +1,133 @@
 # Voice Alerts
 
-An Orca plugin that says when an agent needs you, in one fixed format with empty parts dropped:
+Voice Alerts is a plugin for Orca that tells you out loud when a coding agent needs you, has completed its work, or has failed. You can look away from the screen, and still know which agent to go to.
+
+## Why use it
+
+- **No lost time.** An agent that waits for an answer or an approval does nothing until you notice. The alert tells you at once.
+- **You know which agent.** Each alert names the agent, the workspace, the machine and the task. This matters when you run many agents, or Orca on several machines.
+- **You know what happened.** The alert says what the agent did, and what is still in progress, in the agent's own words when it can.
+- **It stays on your machine.** Speech is made locally. The plugin sends nothing over the network.
+
+## What you hear
+
+> 2:41 PM. Claude agent in orca on devbox1 completed. Task: CEO brief. Done: Drafted the three-page brief.
+
+There are four kinds of alert. Each one has its own switch in Settings.
+
+| Alert | It means | Example |
+|---|---|---|
+| **Needs input** | The agent waits for your answer, or for your approval to use a tool. Nothing happens until you act. | "2:41 PM. Codex agent in orca on devbox1 needs input. Task: worker 1018e. Which database should I use?" |
+| **Failed** | The agent stopped with a failure. | "2:41 PM. Pi agent in webapps on devbox1 failed. Tests could not start." |
+| **Completed** | The agent stopped, and nothing is left in progress. It is ready for more work. | "2:41 PM. Claude agent in orca on devbox1 completed. Task: CEO brief. Done: Drafted the three-page brief." |
+| **Partly done** | The main agent stopped, but its sub-agents still run. This is information only: nothing needs you yet. | "2:41 PM. Claude agent in orca on devbox1 is partly done. Task: CEO brief. Done: Drafted the brief. Still in progress: 2 sub-agents." |
+
+The plugin stays quiet when you stop an agent yourself, and when a state lasts less than 1.5 seconds, such as a quick permission prompt.
+
+### The parts of an alert
+
+Every alert uses the same order, in short sentences, so that the parts are easy to tell apart by ear. A part that is not known, or that you turned off, is left out.
 
 > {When}. {Who} in {Where} on {Host} {How}. Task: {Task}. Done: {What}. Still in progress: {Rest}.
 
-For example: "2:41 PM. Claude agent in orca on devbox1 completed. Task: CEO brief. Done: Drafted the three-page brief." Each part has its own short sentence, so the agent, its machine and its task are easy to tell apart by ear.
+| Part | What it says | Example |
+|---|---|---|
+| When | The time of the event | 2:41 PM |
+| Who | The kind of agent | Claude agent |
+| Where | The workspace | orca |
+| Host | The machine that the workspace is on | devbox1 |
+| How | What happened | needs input, needs approval, is partly done, completed, failed |
+| Task | The task of the agent: the title of a task that Orca dispatched to it, or else the title on its terminal tab | CEO brief |
+| What | The agent's question, the tool it wants to use, or the first useful sentence of its last message | Drafted the three-page brief. |
+| Rest | What still runs, after "is partly done" | 2 sub-agents |
 
-"Completed" means that nothing is left. When the main agent stops while its sub-agents still run, the alert says so: "2:41 PM. Claude agent in orca on devbox1 is partly done. Task: CEO brief. Done: Drafted the brief. Still in progress: 2 sub-agents." It stays quiet when you stop an agent yourself. Reply with Orca's voice dictation.
+## Features
 
-Linux and macOS. Speaks with [Piper](https://github.com/OHF-voice/piper1-gpl), played through `pw-play` on Linux and `afplay` on macOS. If Piper fails it falls back to the system voice: `spd-say` on Linux, `say` on macOS. Nothing leaves the machine.
+- **Four kinds of alert,** each with its own switch. Turn off **Announce informational progress (partly done)** to hear only the alerts that need you.
+- **A choice of voices:** six natural [Piper](https://github.com/OHF-voice/piper1-gpl) voices, or the voice of your system. You can also set the speech rate and the volume of the alerts.
+- **One alert at a time,** in order. A new alert never cuts off the one that plays. If alerts pile up, the plugin keeps the newest ones.
+- **A backup voice.** If Piper or the chosen voice is missing, the system voice speaks the same alert. A broken voice does not cause silence.
+- **Mute with one click.** The status bar item mutes the plugin and stops the speech that plays.
+- **Several machines.** Each machine speaks for its own agents and names itself. One machine can also speak for agents on the others.
+- **Updates on its own.** Orca installs each new release. A release that asks for more access waits for your approval.
 
-macOS support has been installed and heard on one real Mac: macOS 26.7 on Apple silicon, with Orca 1.4.250 and 1.4.261.
+## Settings
 
-To install it, including Piper and the voice, follow [RUNBOOK.md](RUNBOOK.md). Orca then updates it on its own: a new release reaches each machine within about 18 hours, and one that asks for more access waits for approval in Settings → Plugins.
+Open Settings → Plugins → Voice Alerts. A change applies to the next alert.
 
-- **Mute:** the status bar item mutes and stops speech. Plugin shortcuts do not fire while a terminal has focus, so it has no shortcut.
-- **Settings:** Settings → Plugins → Voice Alerts: which alerts to speak, which parts of the sentence to say, the voice, the rate, and the volume of the alerts.
-- **Test:** run "Voice Alerts: Say a test phrase": with focus outside the terminal, press Ctrl+K on Linux or Cmd+J on macOS and type "Voice Alerts". Settings → Keyboard Shortcuts shows the key for **Switch worktree** elsewhere.
+| Setting | What it does | Default |
+|---|---|---|
+| Muted | Stays silent. The status bar item changes this too. | Off |
+| Announce when an agent needs input | Speaks the Needs input alert | On |
+| Announce informational progress (partly done) | Speaks the Partly done alert | On |
+| Announce when an agent completes | Speaks the Completed alert | On |
+| Announce when an agent fails | Speaks the Failed alert | On |
+| Say the time | Starts each alert with the time | On |
+| Say the agent type | Names the kind of agent. Off, the alert says "An agent". | On |
+| Say the agent's title | Adds the Task part | On |
+| Say the machine | Adds the Host part | On |
+| Announce agents on other machines | Off: each machine speaks only for its own agents. On: this machine also speaks for agents that its Orca reaches on other machines. | Off |
+| Say what happened | Adds the What part. It reads part of the agent's message aloud, so anyone near you hears it. | On |
+| Voice | Chooses the voice. See [Voices](#voices). | Ryan (high) |
+| Speech rate | From -100 (slowest) to 100 (fastest) | 0 |
+| Volume | From 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. | 100 |
 
-Limits:
+To hear the current voice, run **Voice Alerts: Say a test phrase**: click outside the terminal, press Ctrl+K on Linux or Cmd+J on macOS, and type "Voice Alerts". If the shortcut does nothing, Settings → Keyboard Shortcuts shows the key for **Switch worktree**. The mute has no shortcut, because plugin shortcuts do not work while a terminal has focus.
 
-- What comes from Orca's internal status store when it is up to date, and otherwise from the Claude agent's own transcript on the same machine. Both are undocumented and could change. The status store is the SQLite database `agent-hooks/last-status.db` from Orca 1.4.261, or `agent-hooks/last-status.json` before it. If either changes, What is dropped and the alert still plays. The agent type comes from Orca's agent list first, and from the status store only when the list does not have the agent. RUNBOOK.md has a check to run after each Orca upgrade.
-- Orca saves its status database only every few minutes, so at alert time it holds an earlier turn, and the plugin will not read out a stale message. For a Claude agent on the same machine the plugin reads the message that ended the turn from Claude's transcript. For other agents, and for agents on other machines, What is usually left out.
-- The machine is named by its host name, such as `devbox1`. Each machine speaks only for its own agents, unless **Announce agents on other machines** is on. Orca gives plugins no name for a remote machine, so an agent there is "on another machine". That setting has not been tried with a real remote agent.
-- "Is partly done" needs Orca to report the main agent apart from the pane, which it does for Claude. The number of sub-agents comes from Claude's files, and is left out when it is not known. A sub-agent that died without a finished mark is still counted.
-- Agents in Orca's own chat, not in a terminal, get no What: Orca's status store has no row for chat sessions. They also got no agent type before the plugin read Orca's agent list, and that has not been checked since.
-- Task is the title of the task that Orca dispatched to the agent, or else the title on its terminal tab, cut to six words. The dispatched title is tested with stand-in data only.
-- What is the first useful sentence of the agent's last message, the question it asked, or the tool it wants to use. It is read aloud, so anyone nearby hears it, and spoken sentences are written to the plugin log. "Say what happened" in Settings turns it off.
-- Tool input is never read, and messages containing long key-like strings have their What dropped. That is a safeguard, not a guarantee against speaking something sensitive.
-- Two agents with the same task and type in one workspace sound alike.
-- The Voice list is fixed: six Piper voices and the system voice. Four are high quality (Ryan, Lessac, LJSpeech, and Cori, which is British) and two are medium (Lessac, Amy). A Piper voice that is not installed on a machine falls back to the system voice there. Only Ryan has been heard; the others were checked only to make sound files.
-- On Linux the volume setting has been heard with Piper and `pw-play`. The backup voice, `spd-say -i`, is tested with stand-in commands only.
+## Voices
+
+| Voice | Quality | Notes |
+|---|---|---|
+| Ryan | High | The default |
+| Lessac | High | |
+| LJSpeech | High | |
+| Cori | High | British English |
+| Lessac | Medium | A smaller download |
+| Amy | Medium | A smaller download |
+| System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |
+
+The choice applies to one machine. A Piper voice must be downloaded on each machine where you choose it. If it is not there, the system voice speaks. [RUNBOOK.md](RUNBOOK.md) has the download command.
+
+## Requirements and install
+
+- Orca 1.4.272 or newer
+- Linux or macOS
+- Piper and at least one voice. Piper plays through `pw-play` on Linux and `afplay` on macOS.
+
+To install the plugin, Piper and the voices, follow [RUNBOOK.md](RUNBOOK.md). It is written so that an Orca agent can do the install for you. After that, Orca updates the plugin on its own. A new release reaches each machine within about 18 hours. A release that asks for more access, such as a new setting, waits in Settings → Plugins until you approve it.
+
+You reply to an agent as usual: you type, or you use Orca's voice dictation. The plugin only speaks.
+
+## Privacy
+
+- All speech is made on the machine. The plugin sends nothing over the network.
+- The What part reads one sentence of an agent's message aloud, and anyone near you hears it. **Say what happened** turns it off.
+- The plugin writes each spoken alert to its log, which Orca keeps on the machine.
+- For a tool approval, the plugin speaks only the name of the tool, never its input, such as a command. It drops a message that holds a long string that looks like a key. These are safeguards, not a guarantee: a short password in a message can still be spoken.
+
+## Limits
+
+**What the alert can say**
+
+- The "Done" sentence comes from the agent's last message. For a Claude agent on the same machine, the plugin reads it from Claude's own transcript. For other agents, and for agents on other machines, it comes from Orca's status store. Orca saves that store only every few minutes, so the sentence is usually left out there. The plugin does not read out a message from an earlier turn.
+- "Is partly done" works for Claude agents, because Orca reports their main agent apart from their sub-agents. The number of sub-agents is left out when it is not known. A sub-agent that died without a finished mark is still counted.
+- Agents in Orca's own chat, not in a terminal, get no "Done" sentence. It has not been checked if they get the agent type.
+- The Task part is cut to six words. Two agents with the same task and type in one workspace sound alike.
+
+**Several machines**
+
+- A machine is named by its host name, such as `devbox1`. Orca gives plugins no name for a remote machine. Thus, when **Announce agents on other machines** is on, an agent on a different machine is "on another machine". This setting has not been tried with a real remote agent.
+
+**What has been tried**
+
+- This version has run on Linux only. An earlier version was installed and heard on one Mac: macOS 26.7 on Apple silicon.
+- Only the Ryan voice has been heard. The other Piper voices were checked only to make sound files.
+- On Linux the volume setting has been heard with Piper and `pw-play`. For the backup voice, `spd-say -i`, the tests check its arguments only.
+- The title of a dispatched task is tested with stand-in data only.
+
+**Files that can change**
+
+- Orca's status store and Claude's transcript are not documented, and they could change. If one changes, the alert still plays, with fewer parts. RUNBOOK.md has a check to run after each Orca upgrade.
 
 ## Develop
 
