@@ -13,6 +13,8 @@ flowchart TD
   message["src/message.ts<br/>Sentence builder"]
   speaker["src/speaker.ts<br/>Speech queue, Voice backends"]
   outputs["src/outputs.ts<br/>Voice backends"]
+  panel["src/panel.tsx<br/>Controls"]
+  protocol["src/protocol.ts<br/>types only"]
   transcript["src/transcript.ts<br/>Sentence builder"]
   orcaapi[["orca/worker<br/>types only"]]
   node[["node:fs, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
@@ -36,9 +38,12 @@ flowchart TD
   speaker --> node
   outputs --> speaker
   outputs --> node
+  worker -.-> protocol
+  panel -.-> protocol
+  protocol -.-> outputs
 ```
 
-Solid arrows import code. Dotted arrows import types only. Test files are not shown.
+Solid arrows import code. Dotted arrows import types only. Test files are not shown. `panel.tsx` imports no code of the plugin: it runs apart from the worker, and talks to it through Orca.
 
 Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts` and `transcript.ts` read files or start processes. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
 
@@ -48,7 +53,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 - **Logical parts:** Event intake, Controls, Settings.
 - **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
-- **Job:** connects all other parts to Orca. It registers the event handler and the three commands, and keeps the status bar current: on, muted, voice missing or voice failed. Before each sentence it finds the player's target for the chosen sound output. It listens for setting changes, so that the status bar shows a new choice of voice at once.
+- **Job:** connects all other parts to Orca. It registers the event handler, the three commands and the three requests of the panel, and keeps the status bar current: on, muted, voice missing or voice failed. It keeps the chosen sound output in the plugin's own store, and before each sentence it finds the player's target for it. It listens for setting changes, so that the status bar shows a new choice of voice at once.
 - **Tests:** `src/worker.test.ts`.
 
 ### `src/alerts.ts`
@@ -97,10 +102,24 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 ### `src/outputs.ts`
 
 - **Logical part:** Voice backends.
-- **Exports:** `listOutputs`, `parseOutputs`, `findOutput`, `nextOutput`, `settingFor`, and the type `Output`.
-- **Job:** lists the sound outputs of the machine with `pw-dump`, finds the one that the **Sound output** setting names, and gives the next one for the command that steps through them. See [Speech pipeline](04-speech-pipeline.md#the-sound-output).
+- **Exports:** `listOutputs`, `parseOutputs`, `findOutput`, `nextOutput`, `asOutput`, and the type `Output`.
+- **Job:** lists the sound outputs of the machine with `pw-dump`, finds the chosen one among them, and gives the next one for the command that steps through them. See [Speech pipeline](04-speech-pipeline.md#the-sound-output).
 - **Note:** only `listOutputs` starts a process. The other functions are pure logic.
 - **Tests:** `src/outputs.test.ts`.
+
+### `src/panel.tsx`
+
+- **Logical part:** Controls.
+- **Exports:** the panel component as the default export, and `setup`, which Orca calls once before the first drawing.
+- **Job:** draws the Voice Alerts panel in Orca's right sidebar: the list of the machine's sound outputs, a Refresh button, and a button for the test phrase. It asks the worker for the outputs when it starts, on Refresh, and every 3 seconds while it is shown. It sends the choice to the worker.
+- **Note:** Orca draws the panel from the component tree, with its own controls. The panel has no access to the machine. Only the worker lists the outputs and keeps the choice.
+- **Tests:** `src/panel.test.tsx`. `src/panel.check.ts` has the scenarios that `orca plugin check` draws.
+
+### `src/protocol.ts`
+
+- **Logical part:** Controls.
+- **Exports:** the type `OutputState`. It also declares the requests `output.get`, `output.choose` and `voice.test`, and the event `output.changed`, for both sides.
+- **Job:** states once what the panel and the worker say to each other.
 
 ## Other files
 
@@ -114,7 +133,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 ## Rules for changes
 
-- Keep Orca calls in `worker.ts`. Pass them into other modules as functions, so tests can replace them.
+- Keep Orca calls in `worker.ts` and `panel.tsx`. Pass them into other modules as functions, so tests can replace them.
 - Keep process and file access in `details.ts`, `transcript.ts`, `speaker.ts` and `outputs.ts`.
 - Add no build step. Orca [transpiles](../glossary.md#transpile) the TypeScript when it loads `src/worker.ts`. See decision [0010](../decisions/0010-no-build-step.md).
 - The plugin uses only Node.js built-in modules today. A package would need an install step that the repository does not have.

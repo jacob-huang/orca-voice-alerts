@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { findOutput, listOutputs, nextOutput, parseOutputs, settingFor, type Output } from './outputs'
+import { asOutput, findOutput, listOutputs, nextOutput, parseOutputs, type Output } from './outputs'
 
 const node = (mediaClass: string, name: unknown, description?: unknown) => ({
   type: 'PipeWire:Interface:Node',
@@ -37,37 +37,30 @@ test('a dump that makes no sense gives no outputs', () => {
   assert.deepEqual(parseOutputs(''), [])
 })
 
-test('an output is found by its whole name first, then by a part of it, in any letter case', () => {
-  const outputs = [dell, hdmi, headset, { name: 'hdmi', label: 'Second screen' }]
-  assert.equal(findOutput(outputs, 'Radeon Digital Stereo (HDMI 4)'), hdmi)
-  assert.equal(findOutput(outputs, ' dell '), dell)
-  assert.equal(findOutput(outputs, 'bluez_output.B1_21.1'), headset)
-  // A whole name wins over an earlier output that only holds the text.
-  assert.equal(findOutput(outputs, 'HDMI')?.label, 'Second screen')
-  assert.equal(findOutput(outputs, 'kitchen speaker'), null)
-  assert.equal(findOutput(outputs, '  '), null)
-  assert.equal(findOutput([], 'dell'), null)
+test('a chosen output is found by PipeWire\'s name, then by the name a person reads; else it is away', () => {
+  const outputs = [dell, hdmi, headset]
+  assert.equal(findOutput(outputs, { ...hdmi }), hdmi)
+  assert.equal(findOutput(outputs, { name: hdmi.name, label: 'An old label' }), hdmi)
+  // PipeWire can rename a device when its mode changes; the readable name still finds it.
+  assert.equal(findOutput(outputs, { name: 'alsa_output.usb-Dell_SL525.iec958-stereo', label: dell.label }), dell)
+  assert.equal(findOutput(outputs, { name: 'bluez_output.gone', label: 'Kitchen speaker' }), null)
+  assert.equal(findOutput([], dell), null)
 })
 
 test('the next output steps through each one, then back to the system output', () => {
   const outputs = [dell, hdmi]
-  assert.equal(nextOutput(outputs, ''), dell)
-  assert.equal(nextOutput(outputs, dell.label), hdmi)
-  assert.equal(nextOutput(outputs, hdmi.label), null)
+  assert.equal(nextOutput(outputs, null), dell)
+  assert.equal(nextOutput(outputs, dell), hdmi)
+  assert.equal(nextOutput(outputs, hdmi), null)
   // A chosen output that is away starts again at the first.
-  assert.equal(nextOutput(outputs, 'headset that is off'), dell)
-  assert.equal(nextOutput([], ''), null)
+  assert.equal(nextOutput(outputs, headset), dell)
+  assert.equal(nextOutput([], null), null)
 })
 
-test('the setting keeps the readable name, unless it would find another output', () => {
-  const left: Output = { name: 'alsa_output.left', label: 'USB Audio' }
-  const right: Output = { name: 'alsa_output.right', label: 'usb audio' }
-  assert.equal(settingFor(dell, [dell, hdmi]), dell.label)
-  assert.equal(settingFor(left, [left, right]), 'alsa_output.left')
-  assert.equal(settingFor(right, [left, right]), 'alsa_output.right')
-  // Each stored value leads back to its own output, so stepping never sticks on one.
-  const all = [dell, left, right, hdmi]
-  for (const output of all) assert.equal(findOutput(all, settingFor(output, all)), output)
+test('a stored choice counts only in its own form', () => {
+  assert.deepEqual(asOutput({ name: 'alsa_output.x', label: 'Speakers' }), { name: 'alsa_output.x', label: 'Speakers' })
+  assert.deepEqual(asOutput({ name: 'alsa_output.x' }), { name: 'alsa_output.x', label: 'alsa_output.x' })
+  for (const bad of [null, undefined, 'alsa_output.x', 7, [], {}, { name: '' }, { name: 3, label: 'Speakers' }]) assert.equal(asOutput(bad), null)
 })
 
 test('the outputs are read from pw-dump, and a failure is reported', async () => {

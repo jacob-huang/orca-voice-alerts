@@ -21,9 +21,9 @@ flowchart TD
 |---|---|---|
 | Piper, its voice model, or the player fails | The same sentence in the system voice | `Piper failed, using the system voice: <error>`, once only |
 | The chosen Piper voice is not downloaded on this machine, or only half of it is | The same sentence in the system voice, and **Voice missing** in the status bar until the voice is there or another is chosen | `voice missing: <model file> is not downloaded on this machine, so the system voice speaks` for each sentence |
-| The chosen sound output is not on the machine now, for example a headset that is off | The same sentence on the system's sound output | `sound output: "<setting>" is not on this machine now, so the system's output plays`, once until it changes |
-| The sound outputs cannot be listed | The same sentence on the system's sound output | `sound output: could not list the outputs, so the system's output plays: <error>`, once until it changes |
-| A sound output is chosen, but the platform or the system voice cannot use it | The same sentence on the system's sound output | `sound output: this platform cannot choose one, …` or `sound output: the system voice cannot choose one, …`, once until it changes |
+| The chosen sound output is not on the machine now, for example a headset that is off | The same sentence on the system's sound output. The panel shows the output as not connected. | `sound output: <output> is not connected now, so the alerts play on the system's sound output.`, once until it changes |
+| The sound outputs cannot be listed | The same sentence on the system's sound output. The panel says that it could not list them. | `could not list the sound outputs: <error>`, once for each reason |
+| A sound output is chosen, but the platform or the system voice cannot use it | The same sentence on the system's sound output. The panel says why. | `sound output: Voice Alerts can choose a sound output on Linux only. …` or `sound output: The system voice always plays on the system's sound output. …`, once until it changes |
 | The system voice also fails | No sound, and **Voice failed** in the status bar | `speech failed: <error>` for each sentence |
 | A process does not end | The process stops after 5 minutes. If it was Piper or its player, the system voice speaks. | the error of the stopped process |
 
@@ -70,6 +70,7 @@ The Sentence builder asks Orca for the workspace list. If that fails, it uses th
 | Failure | The person gets | Log line |
 |---|---|---|
 | Settings cannot be read at start | The status bar may show the wrong mute state | `could not read settings: <error>` |
+| The panel cannot reach the worker | The panel shows "Voice Alerts did not answer" with the error. Alerts are not affected. | None |
 | Any other error while the plugin makes an alert | No alert for that event | `alert failed: <error>` |
 | The worker stopped during a Piper sentence | Nothing. At a later start, the worker removes the sound files that are more than 11 minutes old. | `removed <n> leftover speech file(s)` |
 

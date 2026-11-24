@@ -30,6 +30,15 @@
         "title": "Voice Alerts: Use the next sound output"
       }
     ],
+    "panels": [
+      {
+        "id": "sound",
+        "title": "Voice Alerts",
+        "icon": "bell",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
     "statusBarItems": [
       {
         "id": "status",
@@ -141,13 +150,6 @@
         "default": "ryan"
       },
       {
-        "key": "outputDevice",
-        "title": "Sound output",
-        "description": "Empty: the system's sound output. To play the alerts on another output, type its name or a part of its name, or run the command Voice Alerts: Use the next sound output. It works on Linux with a Piper voice. If the output is not there, the system's output plays.",
-        "type": "string",
-        "default": ""
-      },
-      {
         "key": "rate",
         "title": "Speech rate",
         "description": "From -100 (slowest) to 100 (fastest).",
@@ -176,6 +178,9 @@
     },
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
     }
   ]
 }

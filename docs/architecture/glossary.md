@@ -70,6 +70,10 @@ The top agent in a pane, which the status event gives in its `mainAgent` field. 
 
 The reason why a main agent's turn ended, in `mainAgent.outcome`. The plugin knows `failure`, `cancellation`, `interruption` and `superseded`. (code: alerts.ts phaseOf)
 
+### Panel
+
+A view of a plugin in Orca's right sidebar. The Voice Alerts panel has the list of sound outputs. Orca draws it from a component tree that `src/panel.tsx` returns. Do not mix it up with a pane. (code: panel.tsx; orca-plugin.json panels)
+
 ### Pane
 
 One area in an Orca workspace that holds a terminal or a chat session. An agent runs in a pane.
@@ -120,7 +124,7 @@ The time that a new phase must stay the same before the plugin speaks: 1.5 secon
 
 ### Sound output
 
-A device that plays sound, such as speakers, a screen or a headset. The **Sound output** setting names the one where the alerts play. Empty, the system's sound output plays: the one that the system uses for all sound. (code: outputs.ts; worker.ts start targetOf)
+A device that plays sound, such as speakers, a screen or a headset. The person chooses the one where the alerts play in the Voice Alerts panel. With nothing chosen, the system's sound output plays: the one that the system uses for all sound. (code: outputs.ts; panel.tsx; worker.ts start targetOf)
 
 ### Speech runner
 

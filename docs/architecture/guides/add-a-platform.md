@@ -23,7 +23,7 @@ Read first: [Orca integration](../3-technical/02-orca-integration.md), [Speech p
 3. Find a backup voice that speaks text and ends when it is done.
 4. Find where Orca keeps `agent-hooks` on the new system. Do not guess. Look on a real machine.
 5. Add the player and the backup voice to `runnersFor` in `src/speaker.ts`. Use absolute paths, because Orca starts workers with a reduced environment.
-6. If the player can play on a chosen sound output, give its option as `targetFlag` in `runnersFor`, write a function that lists the outputs as `listOutputs` does, and use it for the platform in `start` in `src/worker.ts`. Otherwise the **Sound output** setting has no effect there: say so in `README.md`.
+6. If the player can play on a chosen sound output, give its option as `targetFlag` in `runnersFor`, write a function that lists the outputs as `listOutputs` does, and use it for the platform in `start` in `src/worker.ts`. Otherwise the list of sound outputs in the panel is turned off there: say so in `README.md`.
 7. If the backup voice is a new program, write its runner. See [Change the voice](change-the-voice.md#add-a-speech-backend).
 8. Add the folder to `agentHooksDir` in `src/details.ts`.
 9. Check `speechEnv` in `src/speaker.ts`. Add any variable that the sound server needs.

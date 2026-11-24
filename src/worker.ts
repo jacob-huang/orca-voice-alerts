@@ -5,7 +5,8 @@ import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from 
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
 import { hostLabel } from './message'
-import { findOutput, listOutputs, nextOutput, settingFor, type Output } from './outputs'
+import { asOutput, findOutput, listOutputs, nextOutput, type Output } from './outputs'
+import type { OutputState } from './protocol'
 import { readTurnRecord, type TurnRecord } from './transcript'
 import { SYSTEM_VOICE, createSpeaker, missingModel as missingOnDisk, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
@@ -24,6 +25,8 @@ type StartOptions = {
 }
 
 const STATUS_ITEM = 'status'
+/** The key of the chosen sound output in the plugin's own store. */
+const OUTPUT_KEY = 'output'
 
 export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartOptions = {}) {
   const readSettings = async () => (await orca.host.call('settings.get')).settings
@@ -31,9 +34,40 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   type Settings = Awaited<ReturnType<typeof readSettings>>
   const voiceName = (settings: Settings) => (typeof settings.voice === 'string' ? settings.voice : undefined)
   const missingModel = options.missingModel ?? missingOnDisk
-  const wantedOutput = (settings: Settings) => (typeof settings.outputDevice === 'string' ? settings.outputDevice.trim() : '')
   // Only pw-play, the Linux player, can be told where to play.
   const outputs = options.outputs !== undefined ? options.outputs : process.platform === 'linux' ? listOutputs : null
+  // The choice is kept in the plugin's own store, not in a setting: Settings can show only a fixed list,
+  // and the outputs differ on each machine. The panel shows them in a list, and writes the choice here.
+  const chosenOutput = async () => asOutput(await orca.storage.get(OUTPUT_KEY).catch(() => null))
+
+  const NOTES = {
+    platform: "Voice Alerts can choose a sound output on Linux only. On this machine the alerts play on the system's sound output.",
+    systemVoice: "The system voice always plays on the system's sound output. Choose a Piper voice in Settings to use this output.",
+    list: "Voice Alerts could not list the sound outputs of this machine, so the alerts play on the system's sound output.",
+    away: (label: string) => `${label} is not connected now, so the alerts play on the system's sound output.`
+  }
+
+  let lastListError: string | undefined
+  /** Where the alerts play now, and where they could: for the panel, and for the player's target. */
+  const outputState = async (settings: Settings): Promise<OutputState> => {
+    const chosen = await chosenOutput()
+    if (!outputs) return { supported: false, outputs: [], chosen, note: NOTES.platform }
+    let list: Output[]
+    try {
+      list = await outputs()
+    } catch (error) {
+      // Once for each reason: an open panel asks every few seconds.
+      const reason = error instanceof Error ? error.message : String(error)
+      if (reason !== lastListError) orca.log(`could not list the sound outputs: ${reason}`)
+      lastListError = reason
+      return { supported: true, outputs: [], chosen, note: NOTES.list }
+    }
+    lastListError = undefined
+    if (!chosen) return { supported: true, outputs: list, chosen: null, note: null }
+    const found = findOutput(list, chosen)
+    const note = voiceName(settings) === SYSTEM_VOICE ? NOTES.systemVoice : found ? null : NOTES.away(chosen.label)
+    return { supported: true, outputs: list, chosen: found ?? chosen, note }
+  }
 
   // The same reason is logged once, not at every alert.
   let lastOutputNote: string | undefined
@@ -47,17 +81,22 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
    * or the choice cannot be kept. An alert that plays on the usual output is better than one that is lost.
    */
   const targetOf = async (settings: Settings): Promise<string | undefined> => {
-    const wanted = wantedOutput(settings)
-    if (!wanted) return void noteOutput(undefined)
-    if (!outputs) return void noteOutput(`sound output: this platform cannot choose one, so "${wanted}" is not used and the system's output plays`)
-    if (voiceName(settings) === SYSTEM_VOICE) return void noteOutput(`sound output: the system voice cannot choose one, so "${wanted}" is not used and the system's output plays`)
-    try {
-      const found = findOutput(await outputs(), wanted)
-      noteOutput(found ? `sound output: ${found.label}` : `sound output: "${wanted}" is not on this machine now, so the system's output plays`)
-      return found?.name
-    } catch (error) {
-      return void noteOutput(`sound output: could not list the outputs, so the system's output plays: ${error instanceof Error ? error.message : String(error)}`)
-    }
+    // With nothing chosen, the outputs are not even listed.
+    if (!(await chosenOutput())) return void noteOutput(undefined)
+    const state = await outputState(settings)
+    noteOutput(`sound output: ${state.note ?? state.chosen?.label}`)
+    return state.note ? undefined : state.chosen?.name
+  }
+
+  /** Keeps the choice, tells the open panels, and speaks on the new output, so the person hears where alerts will play. */
+  const chooseOutput = async (output: Output | null): Promise<OutputState> => {
+    if (output) await orca.storage.set(OUTPUT_KEY, { name: output.name, label: output.label })
+    else await orca.storage.delete(OUTPUT_KEY)
+    const state = await outputState(await readSettings())
+    orca.panels.post('output.changed', state)
+    orca.log('say: Voice alerts play here')
+    speaker.say('Voice alerts play here')
+    return state
   }
 
   // What the status bar shows now, so that a phrase changes it only when the state changed.
@@ -221,21 +260,29 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   })
 
   orca.commands.register('voice-alerts.next-output', async () => {
-    if (!outputs) return 'Voice Alerts can choose a sound output on Linux only'
-    let list: Output[]
-    try {
-      list = await outputs()
-    } catch (error) {
-      orca.log(`could not list the sound outputs: ${error instanceof Error ? error.message : String(error)}`)
-      return 'Voice Alerts could not list the sound outputs of this machine'
-    }
-    if (!list.length) return 'This machine has no sound output to choose'
-    const next = nextOutput(list, wantedOutput(await readSettings()))
-    await orca.host.call('settings.set', { key: 'outputDevice', value: next ? settingFor(next, list) : '' })
-    // Spoken on the new output, so the person hears where the alerts will play.
-    orca.log('say: Voice alerts play here')
-    speaker.say('Voice alerts play here')
+    const before = await outputState(await readSettings())
+    if (!before.supported) return 'Voice Alerts can choose a sound output on Linux only'
+    if (!before.outputs.length) return before.note === NOTES.list ? 'Voice Alerts could not list the sound outputs of this machine' : 'This machine has no sound output to choose'
+    const next = nextOutput(before.outputs, before.chosen)
+    await chooseOutput(next)
     return `Voice alerts play on ${next ? next.label : "the system's sound output"}`
+  })
+
+  // The panel asks each time it is shown, so its list has the outputs that the machine has at that moment.
+  orca.panels.handle('output.get', async () => outputState(await readSettings()))
+
+  orca.panels.handle('output.choose', async ({ name }) => {
+    if (name === null) return chooseOutput(null)
+    // Only an output that the machine has now can be chosen, so the stored name is always PipeWire's own.
+    const state = await outputState(await readSettings())
+    const output = state.outputs.find((entry) => entry.name === name)
+    return output ? chooseOutput(output) : state
+  })
+
+  orca.panels.handle('voice.test', () => {
+    orca.log('say: Voice alerts are working')
+    speaker.say('Voice alerts are working')
+    return { ok: true as const }
   })
 
   void readSettings()

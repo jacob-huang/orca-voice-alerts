@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-11-23.
+Replaced by [0016](0016-choose-the-sound-output-in-a-panel.md), 2026-11-23. Release 0.5.0 had this design. The parts about `pw-play`, the system's output as the fallback, and the limits on macOS and with the system voice still apply.
 
 ## Context
 

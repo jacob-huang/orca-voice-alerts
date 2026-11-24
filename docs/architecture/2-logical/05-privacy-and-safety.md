@@ -12,6 +12,8 @@ These are safeguards, not a guarantee. The plugin can still speak something sens
 | Agent list | For each agent of one workspace: terminal, title, type, state, session and dispatched task | Capability `agent:read` |
 | Workspace list | Workspace ids, names and host ids | Capability `workspace:read` |
 | Plugin settings | The values of its own settings | Capability `settings:own` |
+| The plugin's own store | The chosen sound output: PipeWire's name of it, and its readable name | Capability `storage:own` |
+| The sound outputs of this machine | PipeWire's name and the readable name of each output | The program `pw-dump`, as the person's user account |
 | Orca's status store | Each pane's details, including the last message, the question and the transcript path | Direct file read, as the person's user account |
 | The Claude agent's transcript | The last 1 MB of the session's transcript. The plugin keeps only the text of the message that ended the turn. | Direct file read, as the person's user account |
 | The Claude agent's subagent files | The `finished` mark of each subagent of the session | Direct file read, as the person's user account |

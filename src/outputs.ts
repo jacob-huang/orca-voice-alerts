@@ -1,4 +1,5 @@
 // Finds the sound outputs of this machine, so that a person can choose where the alerts play.
+// The choice is made in the plugin's panel, which shows these outputs in a list.
 // PipeWire only: it is what the Linux player, pw-play, talks to.
 import { execFile } from 'node:child_process'
 import { speechEnv } from './speaker'
@@ -49,35 +50,29 @@ export function listOutputs(bin = 'pw-dump'): Promise<Output[]> {
   })
 }
 
-const plain = (text: string) => text.trim().toLowerCase()
-
 /**
- * The output that a person means by what they typed: its whole name first, then a part of it.
- * Null when no output matches, as when a headset is turned off.
+ * The output that was chosen, among the outputs that the machine has now. Null when it is away, as a headset
+ * that is turned off. PipeWire's name is tried first. The readable name is the second try, because PipeWire
+ * can give a device another name when its mode changes.
  */
-export function findOutput(outputs: Output[], wanted: string): Output | null {
-  const text = plain(wanted)
-  if (!text) return null
-  return (
-    outputs.find((output) => plain(output.label) === text || plain(output.name) === text) ??
-    outputs.find((output) => plain(output.label).includes(text) || plain(output.name).includes(text)) ??
-    null
-  )
-}
-
-/** What to keep in the setting for an output: the name a person reads, unless two outputs share it. */
-export function settingFor(output: Output, outputs: Output[]): string {
-  const same = outputs.filter((other) => plain(other.label) === plain(output.label))
-  // The found output must be this one, or the next choice would start from the wrong place.
-  return same.length === 1 && findOutput(outputs, output.label) === output ? output.label : output.name
+export function findOutput(outputs: Output[], chosen: Output): Output | null {
+  return outputs.find((output) => output.name === chosen.name) ?? outputs.find((output) => output.label === chosen.label) ?? null
 }
 
 /**
  * The output after the chosen one, to step through the choices one at a time.
  * Null is the system's output: it comes after the last output, and before the first.
  */
-export function nextOutput(outputs: Output[], wanted: string): Output | null {
-  const current = findOutput(outputs, wanted)
+export function nextOutput(outputs: Output[], chosen: Output | null): Output | null {
+  const current = chosen && findOutput(outputs, chosen)
   if (!current) return outputs[0] ?? null
   return outputs[outputs.indexOf(current) + 1] ?? null
+}
+
+/** A stored choice, if it has the right form. Anything else counts as no choice. */
+export function asOutput(value: unknown): Output | null {
+  if (!value || typeof value !== 'object') return null
+  const { name, label } = value as { name?: unknown; label?: unknown }
+  if (typeof name !== 'string' || !name) return null
+  return { name, label: typeof label === 'string' && label ? label : name }
 }

@@ -101,30 +101,57 @@ The volume setting goes from 0 (silent) to 100 (normal). It changes only the ale
 
 ## The sound output
 
-The **Sound output** setting chooses where the alerts play. Empty, which is the default, the system's sound output plays. (code: outputs.ts; worker.ts start targetOf; speaker.ts createPiper)
+The person chooses where the alerts play in the Voice Alerts panel, in Orca's right sidebar. With nothing chosen, which is the default, the system's sound output plays. (code: panel.tsx; outputs.ts; worker.ts start outputState targetOf; speaker.ts createPiper)
+
+### The panel
+
+```mermaid
+sequenceDiagram
+  participant P as panel.tsx
+  participant W as worker.ts
+  participant D as pw-dump
+  participant S as the plugin's store
+
+  Note over P: At start, on Refresh, and every 3 seconds while shown
+  P->>W: request output.get
+  W->>S: get "output"
+  W->>D: list the outputs
+  W-->>P: the outputs, the choice, and a note
+  Note over P: The person chooses an entry of the list
+  P->>W: request output.choose, with PipeWire's name or null
+  W->>S: set "output", or delete it
+  W-->>P: post output.changed
+  W->>W: say "Voice alerts play here" on the new output
+```
+
+- **The list has System default and each output of the machine.** The outputs are those that the machine has at that moment.
+- **Orca gives a panel no event for a list that opens.** Thus the panel reads the outputs again every 3 seconds while it is shown, and at once on Refresh. A hidden panel does not ask. An answer that is the same as the last one draws nothing again. (code: panel.tsx setup show)
+- **Only an output that the machine has now can be chosen.** The worker takes the name from its own list, not from the request. (code: worker.ts start output.choose)
+- **A chosen output that is away stays in the list,** as "not connected", with a note that says where the alerts play meanwhile.
+- **The choice is not a setting.** Settings can show a list only if the manifest names each value, and the outputs differ on each machine. The choice is in the plugin's own store, under the key `output`, with PipeWire's name and the readable name of the output. See decision [0016](../decisions/0016-choose-the-sound-output-in-a-panel.md).
+
+The command **Voice Alerts: Use the next sound output** changes the same choice with no panel. Each run takes the next output of the machine, and after the last one the system's output again. (code: worker.ts start; outputs.ts nextOutput)
+
+### Before each sentence
 
 ```mermaid
 flowchart TD
-  start["Before each sentence"] --> set{"Is the setting empty?"}
-  set -->|Yes| system(["No target: the system's output plays"])
-  set -->|No| can{"Linux, with a Piper voice?"}
+  start["Before each sentence"] --> set{"Is an output chosen?"}
+  set -->|No| system(["No target: the system's output plays"])
+  set -->|Yes| can{"Linux, with a Piper voice?"}
   can -->|No| system
   can -->|Yes| list["Run pw-dump, and take the outputs"]
-  list --> found{"Does an output match the setting?"}
+  list --> found{"Is the chosen output among them?"}
   found -->|Yes| target(["pw-play --target with PipeWire's name of the output"])
   found -->|No, or pw-dump failed| system
 ```
 
-- **The setting holds a name.** It is the name that the system's sound settings show, such as `Dell SL525 Speakerphone - USB Analog Stereo`, or a part of it, such as `dell`. PipeWire's own name of the output, such as `alsa_output.usb-…`, is accepted too. Letter case does not count.
-- **A whole name wins over a part.** If no output has the whole name, the first output that holds the text is taken. (code: outputs.ts findOutput)
 - **Only real outputs count.** An output is a PipeWire node of the class `Audio/Sink`. The `auto_null` output, which PipeWire makes when the machine has no output, is left out, because sound that goes there is heard nowhere. (code: outputs.ts parseOutputs)
-- **The player gets PipeWire's name,** not the name that the person typed. That name stays the same between restarts. The numbers that `wpctl status` shows do not. (observed: PipeWire 1.6.2, 2026-11-23)
-- **The outputs are listed before each sentence,** and only when the setting is not empty. `pw-dump` took 15 ms on one machine. Thus a headset that was turned on plays the next alert, with no restart. (observed: PipeWire 1.6.2, 2026-11-23)
+- **The chosen output is found by PipeWire's name,** such as `alsa_output.usb-…`. That name stays the same between restarts. The numbers that `wpctl status` shows do not. If no output has the name, the readable name is tried, because PipeWire can give a device another name when its mode changes. (code: outputs.ts findOutput) (observed: PipeWire 1.6.2, 2026-11-23)
+- **The outputs are listed before each sentence,** and only when an output is chosen. `pw-dump` took 15 ms on one machine. Thus a headset that was turned on plays the next alert, with no restart. (observed: PipeWire 1.6.2, 2026-11-23)
 - **An output that is away never costs the alert.** The sentence then plays on the system's output. This is also what PipeWire does with a target that it does not know. (observed: PipeWire 1.6.2, `pw-play --target no_such_device`, 2026-11-23)
 - **The log says where the alerts play,** in one line that starts with `sound output:`. The same line is not repeated for each sentence.
-- **Only `pw-play` has the option.** `afplay` on macOS always uses the system's output. The backup voices, `spd-say` and `say`, get no target either. Thus the setting has no effect on macOS, with the system voice, and when Piper fails and the backup voice speaks.
-
-The command **Voice Alerts: Use the next sound output** sets the setting with no typing. Each run takes the next output of the machine, and after the last one the system's output again. It then says "Voice alerts play here" on the new output. It keeps the readable name in the setting, or PipeWire's name when two outputs have the same readable name. (code: worker.ts start; outputs.ts nextOutput settingFor)
+- **Only `pw-play` has the option.** `afplay` on macOS always uses the system's output. The backup voices, `spd-say` and `say`, get no target either. Thus the choice has no effect on macOS, with the system voice, and when Piper fails and the backup voice speaks. The panel says so, and on macOS its list is turned off.
 
 ## Fallback rules
 
