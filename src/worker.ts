@@ -4,7 +4,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from './alerts'
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
-import { hostLabel } from './message'
+import { aliasLabel, hostLabel } from './message'
 import { asOutput, findOutput, listOutputs, nextOutput, type Output } from './outputs'
 import type { OutputState } from './protocol'
 import { readTurnRecord, type TurnRecord } from './transcript'
@@ -166,9 +166,17 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
       .catch(() => {})
   })
 
-  const localHost = hostLabel(options.hostName ?? hostname())
+  const hostName = hostLabel(options.hostName ?? hostname())
+  // The person can give this machine a name that is easier to hear than its host name,
+  // and can go back to the host name without a loss of the alias.
+  const localName = async () => {
+    const settings = await readSettings().catch(() => null)
+    if (!settings || settings.machineName === 'hostname') return hostName
+    return aliasLabel(settings.computerAlias) ?? hostName
+  }
 
   const workspaceOf = async (event: AgentStatusEvent): Promise<Workspace> => {
+    const localHost = await localName()
     if (!event.workspaceId) return { name: null, host: localHost, remote: false }
     // Some live workspaces are missing from the list, and a failed lookup should not cost the name.
     const rows = (await orca.host.call('workspace.list', {}).catch(() => null))?.workspaces ?? []
@@ -177,7 +185,7 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     const remote = typeof hostId === 'string' && hostId !== 'local'
     return {
       name: rows.find((row) => row.id === event.workspaceId)?.name ?? nameFromId(event.workspaceId),
-      // Orca gives plugins the id of a remote host, but not its name.
+      // Orca gives plugins the id of a remote host, but not its name. The alias is for this machine only.
       host: remote ? 'another machine' : localHost,
       remote
     }

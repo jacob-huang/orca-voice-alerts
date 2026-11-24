@@ -167,6 +167,35 @@ test('each machine speaks for itself unless the setting says to speak for others
   assert.deepEqual(await run({ announceRemote: true, speakHost: false }), ['An agent in orca completed. Task: Login work.'])
 })
 
+test('a computer alias is said in place of the host name, for this machine only', async () => {
+  const at = new Date(2026, 10, 6, 14, 41).getTime()
+  const run = async (settings: Record<string, boolean | number | string>, hostId?: string) => {
+    const runner = silent()
+    const workspaces = hostId ? [{ id: 'list-1', kind: 'worktree' as const, name: 'main', path: '/srv/orca', branch: 'main', hostId }] : []
+    const host = mockHost({ capabilities, settings, results: { 'workspace.list': { workspaces, truncated: false }, 'agents.list': { agents: [] } } })
+    const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { graceMs: 0, settleMs: 1, retryMs: 1, hostName: 'devbox1', readDetails: async () => null, turnRecord: async () => null, missingModel: () => null }) }
+    const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: COMMANDS })
+    const event = { workspaceId: 'r::/srv/orca', workspaceListId: 'list-1', paneKey: 'p1', receivedAt: at, title: 'Login work' }
+    await worker.emit('agent.status.changed', { ...event, state: 'working' })
+    await worker.emit('agent.status.changed', { ...event, state: 'done' })
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    return runner.said.map((text) => text.replace(/^2:41\sPM\. /, ''))
+  }
+  assert.deepEqual(await run({ computerAlias: ' Office  desktop ' }), ['An agent in orca on Office desktop completed. Task: Login work.'])
+  // An empty alias, and one with nothing to say, leave the host name.
+  assert.deepEqual(await run({ computerAlias: '' }), ['An agent in orca on devbox1 completed. Task: Login work.'])
+  assert.deepEqual(await run({ computerAlias: '...' }), ['An agent in orca on devbox1 completed. Task: Login work.'])
+  // The person can keep the alias and still hear the host name.
+  assert.deepEqual(await run({ computerAlias: 'Office desktop', machineName: 'hostname' }), ['An agent in orca on devbox1 completed. Task: Login work.'])
+  assert.deepEqual(await run({ computerAlias: 'Office desktop', machineName: 'alias' }), ['An agent in orca on Office desktop completed. Task: Login work.'])
+  assert.deepEqual(await run({ machineName: 'alias' }), ['An agent in orca on devbox1 completed. Task: Login work.'])
+  // The switch for the Host part still decides if a machine is named at all.
+  assert.deepEqual(await run({ computerAlias: 'Office desktop', speakHost: false }), ['An agent in orca completed. Task: Login work.'])
+  // The alias is this machine's name, so a workspace on a different machine does not get it.
+  assert.deepEqual(await run({ computerAlias: 'Office desktop', announceRemote: true }, 'ssh:ssh-1-abc'), ['An agent in orca on another machine completed. Task: Login work.'])
+  assert.deepEqual(await run({ computerAlias: 'Office desktop' }, 'local'), ['An agent in orca on Office desktop completed. Task: Login work.'])
+})
+
 test('with partly done turned off, the plugin stays silent until the agent completes', async () => {
   const runner = silent()
   const at = new Date(2026, 10, 6, 14, 41).getTime()

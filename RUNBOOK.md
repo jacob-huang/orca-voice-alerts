@@ -153,7 +153,7 @@ Every alert uses one format, with empty parts dropped: **{When}. {Who} in {Where
 | Failed | "2:41 PM. Pi agent in webapps on devbox1 failed. Tests could not start." |
 | Nothing else known | "2:41 PM. An agent in orca on devbox1 completed." |
 
-The machine is the one that the workspace is on, named by its host name. Each machine speaks only for its own agents. To make one machine speak for agents that its Orca reaches on other machines, turn on **Announce agents on other machines** in Settings. Such an agent is "on another machine", because Orca gives plugins no name for it.
+The machine is the one that the workspace is on, named by its host name. To say a different name, type it in **Computer alias** in Settings: the alert then says, for example, "on Office desktop". **Machine name** changes between the alias and the host name. Each machine speaks only for its own agents. To make one machine speak for agents that its Orca reaches on other machines, turn on **Announce agents on other machines** in Settings. Such an agent is "on another machine", because Orca gives plugins no name for it.
 
 "Is partly done" is information only: nothing needs the person yet. To hear only alerts that need attention, turn off **Announce informational progress (partly done)** in Settings.
 

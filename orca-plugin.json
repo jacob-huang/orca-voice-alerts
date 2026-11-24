@@ -111,6 +111,30 @@
         "default": true
       },
       {
+        "key": "computerAlias",
+        "title": "Computer alias",
+        "description": "A name for this machine that is easier to hear than its host name. Machine name chooses if it is said.",
+        "type": "string",
+        "default": "",
+        "maxLength": 40,
+        "placeholder": "Office desktop"
+      },
+      {
+        "key": "machineName",
+        "title": "Machine name",
+        "description": "The name that is said for this machine, while Say the machine is on. With no computer alias set, the host name is said.",
+        "type": "string",
+        "enum": [
+          "alias",
+          "hostname"
+        ],
+        "enumLabels": [
+          "Computer alias",
+          "Host name"
+        ],
+        "default": "alias"
+      },
+      {
         "key": "announceRemote",
         "title": "Announce agents on other machines",
         "description": "Off: each machine speaks only for its own agents. On: this machine also speaks for agents that Orca reaches on other machines.",

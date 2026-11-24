@@ -17,7 +17,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `contributes.commands` | `voice-alerts.toggle-mute`, `voice-alerts.test`, `voice-alerts.next-output` | The three commands in Orca's command palette. |
 | `contributes.statusBarItems` | `status` | The status bar item. It runs `voice-alerts.toggle-mute` when clicked. |
 | `contributes.panels` | `sound`, shown as Voice Alerts | The panel in Orca's right sidebar, with the list of sound outputs. Its entry is `src/panel.tsx`, and Orca draws it with its own controls (`ui: components`). |
-| `contributes.settings` | 14 settings | See [Settings](05-settings.md). |
+| `contributes.settings` | 16 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own`, `storage:own` | The access that the person approves. `storage:own` is the plugin's own store, which keeps the chosen sound output. |
 
 An update that asks for more access waits for the person to approve it. More access means a new capability, command, status bar item or setting, or a higher execution level. (observed: Orca 1.4.261, 2026-11-17) (see RUNBOOK.md, Updates)
@@ -79,7 +79,7 @@ The type `AgentStatusEvent` in `alerts.ts` lists only these fields. Orca's own t
 
 A folder's row in the workspace list has the event's `workspaceId` as its id. A worktree's row has the event's `workspaceListId`, and its name there is the branch, such as `main`. Thus the worker takes the name from a row only when the row's id is the `workspaceId`, and otherwise from the folder in the `workspaceId`. It takes the host from the row with either id. (code: worker.ts start workspaceOf) (observed: Orca 1.4.272, 2026-11-23)
 
-The row's `hostId` is `local`, `ssh:` and an id, or `runtime:` and an id. Orca gives plugins no name for a remote host. Thus the worker speaks this machine's host name for `local`, and "another machine" for all other hosts. A workspace with no row counts as on this machine. The remote case is tested with stand-in data only. No remote workspace was in the list when this was written.
+The row's `hostId` is `local`, `ssh:` and an id, or `runtime:` and an id. Orca gives plugins no name for a remote host. Thus the worker speaks this machine's name for `local`, and "another machine" for all other hosts. This machine's name is the `computerAlias` setting when it has one and `machineName` is `alias`, and the host name if not. A workspace with no row counts as on this machine. The remote case is tested with stand-in data only. No remote workspace was in the list when this was written.
 
 ## The reduced environment
 

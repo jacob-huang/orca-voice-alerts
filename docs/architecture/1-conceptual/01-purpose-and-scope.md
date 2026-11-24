@@ -29,7 +29,7 @@ Every alert has the same form: up to six short sentences, always in the same ord
 | When | The clock time of the event | 2:41 PM |
 | Who | The agent type, or "An agent" when it is not known | Claude agent |
 | Where | The workspace name | orca |
-| Host | The machine that the workspace is on | devbox1 |
+| Host | The machine that the workspace is on: its host name, or the alias that the person gave it | devbox1 |
 | How | What happened | needs input, needs approval, is partly done, completed, failed |
 | Task | The title of the dispatched task, or else the pane title. It follows the word "Task". | CEO brief |
 | What | The question, the tool, or the first useful sentence of the last message. After "completed" and "is partly done" it follows the word "Done". | Which database should I use? |

@@ -23,6 +23,24 @@ export function hostLabel(name: string | undefined): string | null {
   return /^[a-z0-9][a-z0-9-]{0,62}$/i.test(label) ? label : null
 }
 
+const MAX_ALIAS_LENGTH = 40
+
+/**
+ * The name that a person gave this machine, to say in place of its host name. Null when there is none.
+ * Only letters, digits, spaces, hyphens and apostrophes are kept: a period would end the sentence too early.
+ */
+export function aliasLabel(alias: unknown): string | null {
+  if (typeof alias !== 'string') return null
+  const label = alias
+    .replace(/[^\p{L}\p{N}\p{M}' -]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_ALIAS_LENGTH)
+    .trim()
+  // A name of marks only, such as "-", says nothing.
+  return /[\p{L}\p{N}]/u.test(label) ? label : null
+}
+
 /** What still runs under an agent whose own turn ended. The count is said only when it is known. */
 export function subAgents(running: number | undefined): string {
   if (!running || running < 1) return 'sub-agents'

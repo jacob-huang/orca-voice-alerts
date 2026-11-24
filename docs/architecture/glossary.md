@@ -30,6 +30,10 @@ An access right that the plugin manifest asks for. Voice Alerts asks for `agent:
 
 A file that tells Orca which plugins it can install by name, and which releases each plugin has. This repository is its own catalog, in `orca-catalog.json`. (code: orca-catalog.json)
 
+### Computer alias
+
+A name that the person types in Settings for a machine, to say in place of its host name. An example is "Office desktop". It applies to the machine where it is set. The Machine name setting chooses between it and the host name. (code: message.ts aliasLabel; worker.ts start localName)
+
 ### Content hash
 
 A hash of the plugin's files at the commit of a release. The catalog lists it with each release. (code: orca-catalog.json)
@@ -52,7 +56,7 @@ The first 5 seconds after the worker starts. During this time, the plugin record
 
 ### Host
 
-The machine that a workspace is on. The plugin speaks this machine's host name, and "another machine" for a workspace on a different machine. (code: worker.ts start workspaceOf; message.ts hostLabel)
+The machine that a workspace is on. The plugin speaks this machine's host name, or the computer alias that the person set for it, and "another machine" for a workspace on a different machine. (code: worker.ts start workspaceOf, localName; message.ts hostLabel, aliasLabel)
 
 ### Host call
 

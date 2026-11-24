@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { agentLabel, cleanTask, cleanTitle, clockTime, compose, firstSentence, hostLabel, speakableQuestion, subAgents } from './message'
+import { agentLabel, aliasLabel, cleanTask, cleanTitle, clockTime, compose, firstSentence, hostLabel, speakableQuestion, subAgents } from './message'
 
 const parts = { kind: 'finished' as const, when: '2:41 PM', agent: 'Claude', where: 'orca', host: 'devbox1', task: 'CEO brief', what: 'Drafted the three-page brief' }
 
@@ -41,6 +41,21 @@ test('a machine is named by the first label of its host name', () => {
   assert.equal(hostLabel('bad name; rm -rf'), null)
   assert.equal(hostLabel(''), null)
   assert.equal(hostLabel(undefined), null)
+})
+
+test('an alias for the machine is said as typed, without the marks that would break the sentence', () => {
+  assert.equal(aliasLabel('Office desktop'), 'Office desktop')
+  assert.equal(aliasLabel("  Robin's   mini-PC \n"), "Robin's mini-PC")
+  assert.equal(aliasLabel('Dr. Box; rm -rf /'), 'Dr Box rm -rf')
+  assert.equal(aliasLabel('工作站 2'), '工作站 2')
+  assert.equal(aliasLabel('x'.repeat(60)), 'x'.repeat(40))
+  // Nothing to say counts as no alias, so the host name is spoken.
+  assert.equal(aliasLabel(''), null)
+  assert.equal(aliasLabel('   '), null)
+  assert.equal(aliasLabel('--'), null)
+  assert.equal(aliasLabel('...'), null)
+  assert.equal(aliasLabel(undefined), null)
+  assert.equal(aliasLabel(42), null)
 })
 
 test('a dispatched task title is cleaned like a title, with the safeguards of What', () => {

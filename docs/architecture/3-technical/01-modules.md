@@ -81,7 +81,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 ### `src/message.ts`
 
 - **Logical part:** Sentence builder.
-- **Exports:** `compose`, `firstSentence`, `speakableQuestion`, `cleanTitle`, `cleanTask`, `agentLabel`, `hostLabel`, `subAgents`, `clockTime`.
+- **Exports:** `compose`, `firstSentence`, `speakableQuestion`, `cleanTitle`, `cleanTask`, `agentLabel`, `hostLabel`, `aliasLabel`, `subAgents`, `clockTime`.
 - **Job:** turns raw text into words that are safe and clear to speak, and puts the parts into the fixed form.
 - **Tests:** `src/message.test.ts`.
 

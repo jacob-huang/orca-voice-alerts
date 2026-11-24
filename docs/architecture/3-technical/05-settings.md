@@ -17,6 +17,8 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 | `speakAgentType` | boolean | `true` | Says the agent type in Who. When it is off, Who is "An agent". | `worker.ts` describer `settings` |
 | `speakTitle` | boolean | `true` | Adds the Task part: the title of the dispatched task, or else the pane title. | `worker.ts` describer `settings` |
 | `speakHost` | boolean | `true` | Adds the Host part. | `worker.ts` describer `settings` |
+| `computerAlias` | text, 40 characters at most | empty | A name to say for this machine in place of its host name. Empty, or with nothing to say in it, the host name is said. It has no effect when `speakHost` is off, and none for a workspace on a different machine. | `worker.ts` `localName`, `message.ts aliasLabel` |
+| `machineName` | text, one of `alias`, `hostname` | `alias` | The name that is said for this machine. `alias`: the computer alias, or the host name when no alias is set. `hostname`: the host name, and the alias is kept for later. | `worker.ts` `localName` |
 | `announceRemote` | boolean | `false` | Speaks also for agents on other machines that this Orca reaches. Off, each machine speaks only for its own agents. | `worker.ts` describer `settings` |
 | `speakWhat` | boolean | `true` | Adds the What part. | `worker.ts` describer `settings` |
 | `voice` | text, one of `ryan`, `lessac-high`, `ljspeech`, `cori`, `lessac`, `amy`, `system` | `ryan` | The voice. Orca shows each Piper voice with its quality, and System voice last. See [Speech pipeline](04-speech-pipeline.md#the-voice). | `worker.ts` speaker `voice` |

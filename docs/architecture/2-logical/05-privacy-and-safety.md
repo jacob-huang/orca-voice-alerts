@@ -17,7 +17,7 @@ These are safeguards, not a guarantee. The plugin can still speak something sens
 | Orca's status store | Each pane's details, including the last message, the question and the transcript path | Direct file read, as the person's user account |
 | The Claude agent's transcript | The last 1 MB of the session's transcript. The plugin keeps only the text of the message that ended the turn. | Direct file read, as the person's user account |
 | The Claude agent's subagent files | The `finished` mark of each subagent of the session | Direct file read, as the person's user account |
-| This machine | Its host name | Node.js `os.hostname` |
+| This machine | Its host name, or the alias that the person typed | Node.js `os.hostname`, the `computerAlias` setting |
 
 The plugin reads the status store and Claude's files directly from disk. No capability covers these reads. It works because a [trusted worker](../glossary.md#trusted-worker) runs with the person's own access. (code: details.ts readDetails; orca-plugin.json execution)
 
@@ -50,6 +50,7 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 | Subagents are counted, not named | Only the `finished` mark of a subagent is read. What it was asked to do is tool input, and is never read. | `transcript.ts runningSubAgents` |
 | Session ids | A session id becomes part of a file path only if it has the form of a Claude session id | `transcript.ts findTranscript` |
 | Host names | Only the first label of a plain host name is spoken | `message.ts hostLabel` |
+| Computer alias | Only letters, digits, spaces, hyphens and apostrophes are spoken, to a maximum of 40 characters | `message.ts aliasLabel` |
 | Secret check | A run of 32 or more key-like characters drops What, or the title of a dispatched task | `message.ts looksSecret` |
 | Dispatched task titles | The title is cleaned like What, and then cut to 6 words like a pane title | `message.ts cleanTask` |
 | Links | Each Markdown link becomes its text. Each bare web address becomes the words "a link". | `message.ts speakable` |
@@ -70,7 +71,7 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 ## Known gaps
 
 - The secret check finds long key-like strings only. A short password in a message can still be spoken.
-- The pane title, the workspace name and the host name are spoken without a secret check.
+- The pane title, the workspace name, the host name and the computer alias are spoken without a secret check.
 - A subagent that died without a `finished` mark is still counted as running.
 - The log keeps the spoken sentences. Other people with access to the log can read them.
 

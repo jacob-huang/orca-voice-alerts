@@ -35,7 +35,7 @@ Every alert uses the same order, in short sentences, so that the parts are easy 
 | When | The time of the event | 2:41 PM |
 | Who | The kind of agent | Claude agent |
 | Where | The workspace | orca |
-| Host | The machine that the workspace is on | devbox1 |
+| Host | The machine that the workspace is on: its host name, or the alias that you gave it | devbox1 |
 | How | What happened | needs input, needs approval, is partly done, completed, failed |
 | Task | The task of the agent: the title of a task that Orca dispatched to it, or else the title on its terminal tab | CEO brief |
 | What | The agent's question, the tool it wants to use, or the first useful sentence of its last message | Drafted the three-page brief. |
@@ -49,7 +49,7 @@ Every alert uses the same order, in short sentences, so that the parts are easy 
 - **One alert at a time,** in order. A new alert never cuts off the one that plays. If alerts pile up, the plugin keeps the newest ones.
 - **A backup voice.** If Piper or the chosen voice is missing, the system voice speaks the same alert. A broken voice does not cause silence.
 - **Mute with one click.** The status bar item mutes the plugin and stops the speech that plays.
-- **Several machines.** Each machine speaks for its own agents and names itself. One machine can also speak for agents on the others.
+- **Several machines.** Each machine speaks for its own agents and names itself, by its host name or by an alias that you choose, such as "Office desktop". One machine can also speak for agents on the others.
 - **Updates on its own.** Orca installs each new release. A release that asks for more access waits for your approval.
 
 ## Settings
@@ -67,11 +67,15 @@ Open Settings → Plugins → Voice Alerts. A change applies to the next alert. 
 | Say the agent type | Names the kind of agent. Off, the alert says "An agent". | On |
 | Say the agent's title | Adds the Task part | On |
 | Say the machine | Adds the Host part | On |
+| Computer alias | A name for this machine that is easier to hear than its host name, such as "Office desktop" | Empty |
+| Machine name | Chooses the name that is said for this machine: **Computer alias** or **Host name**. With no alias set, the host name is said. | Computer alias |
 | Announce agents on other machines | Off: each machine speaks only for its own agents. On: this machine also speaks for agents that its Orca reaches on other machines. | Off |
 | Say what happened | Adds the What part. It reads part of the agent's message aloud, so anyone near you hears it. | On |
 | Voice | Chooses the voice. See [Voices](#voices). | Ryan (high) |
 | Speech rate | From -100 (slowest) to 100 (fastest) | 0 |
 | Volume | From 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. | 100 |
+
+**Computer alias** is useful when the host name is hard to hear, such as `devbox1`. With the alias "Office desktop", the alert says "Claude agent in orca on Office desktop completed". The alias can have letters, digits, spaces, hyphens and apostrophes, to a maximum of 40 characters. Other characters are left out. It applies to one machine, and it is said only while **Say the machine** is on. To hear the host name again, set **Machine name** to **Host name**: the alias stays in its box for later.
 
 To hear the current voice, run **Voice Alerts: Say a test phrase**: click outside the terminal, press Ctrl+K on Linux or Cmd+J on macOS, and type "Voice Alerts". If the shortcut does nothing, Settings → Keyboard Shortcuts shows the key for **Switch worktree**. The mute has no shortcut, because plugin shortcuts do not work while a terminal has focus.
 
@@ -133,7 +137,7 @@ You reply to an agent as usual: you type, or you use Orca's voice dictation. The
 
 **Several machines**
 
-- A machine is named by its host name, such as `devbox1`. Orca gives plugins no name for a remote machine. Thus, when **Announce agents on other machines** is on, an agent on a different machine is "on another machine". This setting has not been tried with a real remote agent.
+- A machine is named by its host name, such as `devbox1`, or by its **Computer alias**. Orca gives plugins no name for a remote machine. Thus, when **Announce agents on other machines** is on, an agent on a different machine is "on another machine", and the alias of that machine is not used. This setting has not been tried with a real remote agent.
 
 **What has been tried**
 
@@ -141,6 +145,7 @@ You reply to an agent as usual: you type, or you use Orca's voice dictation. The
 - Only the Ryan voice has been heard. The other Piper voices were checked only to make sound files.
 - On Linux the volume setting has been heard with Piper and `pw-play`. For the backup voice, `spd-say -i`, the tests check its arguments only.
 - The title of a dispatched task is tested with stand-in data only.
+- The **Computer alias** and **Machine name** settings are covered by the tests only. They have not been set in Orca's Settings page or heard.
 
 **Sound output**
 
