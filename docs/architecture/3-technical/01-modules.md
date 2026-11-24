@@ -12,6 +12,7 @@ flowchart TD
   details["src/details.ts<br/>Detail lookup"]
   message["src/message.ts<br/>Sentence builder"]
   speaker["src/speaker.ts<br/>Speech queue, Voice backends"]
+  outputs["src/outputs.ts<br/>Voice backends"]
   transcript["src/transcript.ts<br/>Sentence builder"]
   orcaapi[["orca/worker<br/>types only"]]
   node[["node:fs, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
@@ -20,6 +21,7 @@ flowchart TD
   worker --> details
   worker --> describe
   worker --> speaker
+  worker --> outputs
   worker --> transcript
   worker --> message
   worker --> node
@@ -32,11 +34,13 @@ flowchart TD
   message -.-> alerts
   details --> node
   speaker --> node
+  outputs --> speaker
+  outputs --> node
 ```
 
 Solid arrows import code. Dotted arrows import types only. Test files are not shown.
 
-Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcript.ts` read files or start processes. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
+Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts` and `transcript.ts` read files or start processes. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
 
 ## The modules
 
@@ -44,7 +48,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcr
 
 - **Logical parts:** Event intake, Controls, Settings.
 - **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
-- **Job:** connects all other parts to Orca. It registers the event handler and the two commands, and keeps the status bar current: on, muted, voice missing or voice failed. It listens for setting changes, so that the status bar shows a new choice of voice at once.
+- **Job:** connects all other parts to Orca. It registers the event handler and the three commands, and keeps the status bar current: on, muted, voice missing or voice failed. Before each sentence it finds the player's target for the chosen sound output. It listens for setting changes, so that the status bar shows a new choice of voice at once.
 - **Tests:** `src/worker.test.ts`.
 
 ### `src/alerts.ts`
@@ -86,9 +90,17 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcr
 ### `src/speaker.ts`
 
 - **Logical parts:** Speech queue, Voice backends.
-- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `missingModel`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, and the type `SpeechRunner`.
+- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `missingModel`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, `speechEnv`, and the type `SpeechRunner`.
 - **Job:** speaks one sentence at a time, through Piper or the backup voice. See [Speech pipeline](04-speech-pipeline.md).
 - **Tests:** `src/speaker.test.ts`, `src/platform.test.ts`.
+
+### `src/outputs.ts`
+
+- **Logical part:** Voice backends.
+- **Exports:** `listOutputs`, `parseOutputs`, `findOutput`, `nextOutput`, `settingFor`, and the type `Output`.
+- **Job:** lists the sound outputs of the machine with `pw-dump`, finds the one that the **Sound output** setting names, and gives the next one for the command that steps through them. See [Speech pipeline](04-speech-pipeline.md#the-sound-output).
+- **Note:** only `listOutputs` starts a process. The other functions are pure logic.
+- **Tests:** `src/outputs.test.ts`.
 
 ## Other files
 
@@ -103,7 +115,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts` and `transcr
 ## Rules for changes
 
 - Keep Orca calls in `worker.ts`. Pass them into other modules as functions, so tests can replace them.
-- Keep process and file access in `details.ts` and `speaker.ts`.
+- Keep process and file access in `details.ts`, `transcript.ts`, `speaker.ts` and `outputs.ts`.
 - Add no build step. Orca [transpiles](../glossary.md#transpile) the TypeScript when it loads `src/worker.ts`. See decision [0010](../decisions/0010-no-build-step.md).
 - The plugin uses only Node.js built-in modules today. A package would need an install step that the repository does not have.
 

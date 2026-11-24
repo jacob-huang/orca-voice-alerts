@@ -45,6 +45,7 @@ Every alert uses the same order, in short sentences, so that the parts are easy 
 
 - **Four kinds of alert,** each with its own switch. Turn off **Announce informational progress (partly done)** to hear only the alerts that need you.
 - **A choice of voices:** six natural [Piper](https://github.com/OHF-voice/piper1-gpl) voices, or the voice of your system. You can also set the speech rate and the volume of the alerts.
+- **A choice of sound output.** The alerts can play on a headset or on other speakers than the rest of your sound. By default they play on the system's sound output. This works on Linux with a Piper voice.
 - **One alert at a time,** in order. A new alert never cuts off the one that plays. If alerts pile up, the plugin keeps the newest ones.
 - **A backup voice.** If Piper or the chosen voice is missing, the system voice speaks the same alert. A broken voice does not cause silence.
 - **Mute with one click.** The status bar item mutes the plugin and stops the speech that plays.
@@ -69,6 +70,7 @@ Open Settings → Plugins → Voice Alerts. A change applies to the next alert.
 | Announce agents on other machines | Off: each machine speaks only for its own agents. On: this machine also speaks for agents that its Orca reaches on other machines. | Off |
 | Say what happened | Adds the What part. It reads part of the agent's message aloud, so anyone near you hears it. | On |
 | Voice | Chooses the voice. See [Voices](#voices). | Ryan (high) |
+| Sound output | Chooses where the alerts play. Empty: the system's sound output. See [Sound output](#sound-output). | Empty |
 | Speech rate | From -100 (slowest) to 100 (fastest) | 0 |
 | Volume | From 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. | 100 |
 
@@ -87,6 +89,17 @@ To hear the current voice, run **Voice Alerts: Say a test phrase**: click outsid
 | System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |
 
 The choice applies to one machine. A Piper voice must be downloaded on each machine where you choose it. If it is not there, the system voice speaks and the status bar shows **Voice missing**. [RUNBOOK.md](RUNBOOK.md) has the download command.
+
+## Sound output
+
+By default the alerts play on the system's sound output: the one that all other sound uses. To play them somewhere else, such as a headset, choose one of these:
+
+- **Run the command Voice Alerts: Use the next sound output.** Each run moves to the next output of the machine, and says "Voice alerts play here" on it. After the last output comes the system's output again. Orca shows the name of the output.
+- **Type a name in the Sound output setting.** Use the name that the sound settings of your system show, or a part of it, such as `headset`. Letter case does not count. Empty the setting to go back to the system's output.
+
+The choice applies to one machine. If the chosen output is not there, for example a headset that is off, the alert plays on the system's output. An alert is never lost because of this setting.
+
+This works on Linux with a Piper voice. On macOS, and with the system voice, the alerts always play on the system's output.
 
 ## Requirements and install
 
@@ -124,6 +137,12 @@ You reply to an agent as usual: you type, or you use Orca's voice dictation. The
 - Only the Ryan voice has been heard. The other Piper voices were checked only to make sound files.
 - On Linux the volume setting has been heard with Piper and `pw-play`. For the backup voice, `spd-say -i`, the tests check its arguments only.
 - The title of a dispatched task is tested with stand-in data only.
+
+**Sound output**
+
+- The **Sound output** setting has no effect on macOS, because its player, `afplay`, cannot choose an output. It also has no effect with the system voice, on either system. Thus when Piper fails and the system voice speaks, the alert plays on the system's output.
+- Settings cannot show the outputs of a machine as a list. You step through them with the command, or you type a name.
+- This has run on one Linux machine, with PipeWire 1.6.2 and two outputs. The check read where PipeWire sent the sound. Nobody listened to it. It has not been tried with a Bluetooth headset.
 
 **Files that can change**
 

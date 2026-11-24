@@ -5,8 +5,11 @@ import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
-/** The rate is -100..100 and the volume 0..100, as the settings give them. The name is a key of the voice list. */
-export type Voice = { rate: number; volume: number; name?: string }
+/**
+ * The rate is -100..100 and the volume 0..100, as the settings give them. The name is a key of the voice list.
+ * The device is the sound output that the player must use. Absent, the system's output plays.
+ */
+export type Voice = { rate: number; volume: number; name?: string; device?: string }
 
 export type SpeechRunner = {
   speak: (text: string, voice: Voice, done: (error: Error | null) => void) => { cancel: () => void }
@@ -35,7 +38,7 @@ const SPEAK_TIMEOUT_MS = 5 * 60_000
 
 // Orca starts workers with a reduced environment. Without XDG_RUNTIME_DIR, spd-say starts its own
 // speech-dispatcher that cannot reach the audio server, and then waits on it forever.
-function speechEnv(): NodeJS.ProcessEnv {
+export function speechEnv(): NodeJS.ProcessEnv {
   const uid = process.getuid?.()
   const needsRuntimeDir = process.platform === 'linux' && !process.env.XDG_RUNTIME_DIR && uid !== undefined
   return { ...process.env, ...(needsRuntimeDir ? { XDG_RUNTIME_DIR: `/run/user/${uid}` } : {}) }
@@ -143,10 +146,12 @@ export function createPiper(
   player: string,
   bin = PIPER_BIN,
   model: string | ((name: string | undefined) => string) = modelFor,
-  volumeFlag = '-v'
+  volumeFlag = '-v',
+  /** The player's option that names a sound output. Absent when the player has none, as afplay. */
+  targetFlag?: string
 ): SpeechRunner {
   return {
-    speak(text, { rate, volume, name }, done) {
+    speak(text, { rate, volume, name, device }, done) {
       const wav = join(tmpdir(), `voice-alerts-${randomUUID()}.wav`)
       let child: ChildProcess | null = null
       let cancelled = false
@@ -161,7 +166,9 @@ export function createPiper(
         (error) => {
           if (error || cancelled) return finish(error)
           const volumeArgs = isNormal(volume) ? [] : [volumeFlag, String(playerVolume(volume))]
-          child = execFile(player, [...volumeArgs, wav], { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() }, finish)
+          // The name is the value of an option, so it cannot become a flag.
+          const targetArgs = device && targetFlag ? [targetFlag, device] : []
+          child = execFile(player, [...volumeArgs, ...targetArgs, wav], { timeout: SPEAK_TIMEOUT_MS, env: speechEnv() }, finish)
         }
       )
       // Reading from stdin keeps workspace names away from the argument list.
@@ -200,16 +207,21 @@ export function createMacSay(bin = '/usr/bin/say'): SpeechRunner {
 export function runnersFor(platform: NodeJS.Platform): {
   player: string
   volumeFlag: string
+  /** Absent where the player cannot choose a sound output. */
+  targetFlag?: string
   primary: SpeechRunner
   backup: SpeechRunner
 } {
   const mac = platform === 'darwin'
   const player = mac ? '/usr/bin/afplay' : 'pw-play'
   const volumeFlag = mac ? '-v' : '--volume'
+  // afplay always uses the system's output.
+  const targetFlag = mac ? undefined : '--target'
   return {
     player,
     volumeFlag,
-    primary: createPiper(player, PIPER_BIN, modelFor, volumeFlag),
+    targetFlag,
+    primary: createPiper(player, PIPER_BIN, modelFor, volumeFlag, targetFlag),
     backup: mac ? createMacSay() : spdSay
   }
 }

@@ -20,6 +20,7 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 | `announceRemote` | boolean | `false` | Speaks also for agents on other machines that this Orca reaches. Off, each machine speaks only for its own agents. | `worker.ts` describer `settings` |
 | `speakWhat` | boolean | `true` | Adds the What part. | `worker.ts` describer `settings` |
 | `voice` | text, one of `ryan`, `lessac-high`, `ljspeech`, `cori`, `lessac`, `amy`, `system` | `ryan` | The voice. Orca shows each Piper voice with its quality, and System voice last. See [Speech pipeline](04-speech-pipeline.md#the-voice). | `worker.ts` speaker `voice` |
+| `outputDevice` | text | empty | Shown as **Sound output**. Empty: the system's sound output. Otherwise the name of a sound output, or a part of it. It works on Linux with a Piper voice. The command **Voice Alerts: Use the next sound output** writes it. See [Speech pipeline](04-speech-pipeline.md#the-sound-output). | `worker.ts` speaker `voice`, `next-output` |
 | `rate` | integer, -100 to 100 | `0` | Speech rate. See [Speech pipeline](04-speech-pipeline.md#the-rate). | `worker.ts` speaker `voice` |
 | `volume` | integer, 0 to 100 | `100` | Volume of the alerts only, not of the system. See [Speech pipeline](04-speech-pipeline.md#the-volume). | `worker.ts` speaker `voice` |
 
@@ -29,6 +30,7 @@ No setting turns off the Where part or the How part.
 
 - The worker calls `settings.get` each time it needs a value. It keeps no copy. Thus a change applies to the next alert, with no restart. (code: worker.ts start readSettings)
 - The worker also listens for setting changes with `orca.settings.onDidChange`. It uses the change only to bring the status bar up to date, for example when the person chooses a voice that is not on the machine. (code: worker.ts start)
+- Two commands write a setting with `settings.set`: the mute command writes `muted`, and the next-output command writes `outputDevice`. (code: worker.ts start)
 - A missing value counts as the default. The code tests `!== false` for settings that are on by default, and `=== true` for `muted`. (code: worker.ts start)
 - The alert kind is also the setting key. `enabled(kind)` reads `settings[kind]`. Thus a new alert kind needs a setting with the same key. (code: worker.ts start enabled)
 

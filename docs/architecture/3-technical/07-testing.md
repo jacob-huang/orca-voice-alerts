@@ -13,8 +13,9 @@ For the commands that run the tests, see [README.md, Develop](../../../README.md
 | `src/details.test.ts` | `details.ts` | The NUL key, payload as object or text, tool output and questions. Bad files and paths. Database before JSON, JSON fallback, and unreadable or changed databases. |
 | `src/message.test.ts` | `message.ts` | The sentence format, partly done, verbs, host names, titles, dispatched task titles, agent labels, the first sentence, long sentences, paths, links, code, secrets, the clock. |
 | `src/speaker.test.ts` | `speaker.ts` | Queue order, a full queue, stop, errors, the Piper rate, the volume scales, fallback, no fallback after cancel, the chosen system voice, the model of each voice, a voice that is missing or half downloaded, and the voice list in the manifest. |
-| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The volume option of each player and backup voice. The model file that Piper gets. The cleanup of sound files. |
-| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, the rate and volume settings, one real event through the full worker, the agent's row in Orca's agent list, partly done then completed, the setting for other machines, the Voice missing warning, a new choice of voice in Settings, and a status bar update that fails. |
+| `src/platform.test.ts` | `speaker.ts` | Players and backup voices for each platform. Piper with a real file, and missing programs. `say` arguments and rate. The volume option of each player and backup voice. The model file that Piper gets. The target option for the chosen sound output. The cleanup of sound files. |
+| `src/worker.test.ts` | `worker.ts` | Mute and unmute, the test command, the rate and volume settings, one real event through the full worker, the agent's row in Orca's agent list, partly done then completed, the setting for other machines, the Voice missing warning, a new choice of voice in Settings, a status bar update that fails, the chosen sound output, an output that is away, and the next-output command. |
+| `src/outputs.test.ts` | `outputs.ts` | The outputs in a `pw-dump` listing, a listing that makes no sense, finding an output by its whole name or a part, the step to the next output, the value kept in the setting, and a `pw-dump` that fails. |
 | `src/transcript.test.ts` | `transcript.ts` | The message that ended the turn, a turn that still runs, records to pass over, tool input and output, finding the transcript, the subagent count, and long transcripts. |
 | `scripts/test_release.py` | `scripts/release.py` | Remote URLs, catalog merge rules, version compare. |
 
@@ -31,6 +32,8 @@ The design passes every outside dependency in as a value. Tests replace these va
 | `SpeechRunner` | Piper, `say`, `spd-say` | An object that records calls and ends them on demand |
 | `ReadOptions.db`, `ReadOptions.json` | Orca's store paths | Paths to test files |
 | `createPiper(player, bin, model)` | Real program paths | Small scripts that act like Piper and a player |
+| `StartOptions.outputs` | `listOutputs` from `outputs.ts` on Linux, else `null` | A function that returns fixed outputs, or `null` for a platform with no choice |
+| `listOutputs(bin)` | `pw-dump` | A small script that prints a fixed listing, or fails |
 | `removeStaleWavs(dir, now)` | The temporary folder, the clock | A test folder and a fixed time |
 
 ## Rules for new tests

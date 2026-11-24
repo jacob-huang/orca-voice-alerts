@@ -65,8 +65,8 @@ Solid arrows carry data for one alert. Dotted arrows carry settings, which each 
 | Detail lookup | `src/details.ts`, `src/describe.ts` | `readDetails`, `isFresh` | `src/details.test.ts`, `src/describe.test.ts` |
 | Sentence builder | `src/describe.ts`, `src/message.ts` | `createDescriber`, `compose` | `src/describe.test.ts`, `src/message.test.ts` |
 | Speech queue | `src/speaker.ts` | `createSpeaker` | `src/speaker.test.ts` |
-| Voice backends | `src/speaker.ts` | `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor` | `src/speaker.test.ts`, `src/platform.test.ts` |
-| Controls | `src/worker.ts` | `voice-alerts.toggle-mute`, `voice-alerts.test` | `src/worker.test.ts` |
+| Voice backends | `src/speaker.ts`, `src/outputs.ts` | `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `listOutputs`, `findOutput` | `src/speaker.test.ts`, `src/platform.test.ts`, `src/outputs.test.ts` |
+| Controls | `src/worker.ts` | `voice-alerts.toggle-mute`, `voice-alerts.test`, `voice-alerts.next-output` | `src/worker.test.ts` |
 | Settings | `orca-plugin.json`, `src/worker.ts` | `contributes.settings`, `readSettings` | `src/worker.test.ts` |
 
 The Alert decider, the Detail lookup logic and the Sentence builder hold no Orca code and no audio code. Thus tests can drive them with plain data. (code: alerts.ts)

@@ -14,9 +14,9 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `pluginApi` | `1` | The version of Orca's plugin API. |
 | `main` | `src/worker.ts` | The file that Orca loads. |
 | `contributes.events` | `agent.status.changed` | The event that the worker gets. |
-| `contributes.commands` | `voice-alerts.toggle-mute`, `voice-alerts.test` | The two commands in Orca's command palette. |
+| `contributes.commands` | `voice-alerts.toggle-mute`, `voice-alerts.test`, `voice-alerts.next-output` | The three commands in Orca's command palette. |
 | `contributes.statusBarItems` | `status` | The status bar item. It runs `voice-alerts.toggle-mute` when clicked. |
-| `contributes.settings` | 10 settings | See [Settings](05-settings.md). |
+| `contributes.settings` | 15 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own` | The access that the person approves. |
 
 An update that asks for more access waits for the person to approve it. More access means a new capability, command, status bar item or setting, or a higher execution level. (observed: Orca 1.4.261, 2026-11-17) (see RUNBOOK.md, Updates)
@@ -33,7 +33,7 @@ sequenceDiagram
   W->>W: runnersFor(platform), withFallback()
   W->>W: start(orca, runner)
   W->>O: events.on("agent.status.changed")
-  W->>O: commands.register (2 commands)
+  W->>O: commands.register (3 commands)
   W->>O: settings.get, then statusBar.update
   Note over O,W: The worker now handles events and commands
   O->>W: deactivate()
@@ -51,9 +51,9 @@ These are all the calls that the worker makes. (code: worker.ts start)
 | Call | When | Purpose |
 |---|---|---|
 | `orca.events.on("agent.status.changed")` | At start | Gets each status event. |
-| `orca.commands.register` | At start | Adds the mute command and the test command. |
+| `orca.commands.register` | At start | Adds the mute command, the test command and the next-output command. |
 | `orca.host.call("settings.get")` | At start, before each alert, each sentence, and each mute | Reads the current settings. |
-| `orca.host.call("settings.set")` | On mute or unmute | Writes the `muted` setting. |
+| `orca.host.call("settings.set")` | On mute or unmute, and on the next-output command | Writes the `muted` setting, or the `outputDevice` setting. |
 | `orca.settings.onDidChange` | At start | Hears each change of a setting, also one that the person makes in Settings. The worker then shows the new state in the status bar. |
 | `orca.host.call("statusBar.update")` | At start, on mute, on the first speech failure, and before a sentence or after a setting change when the state changed | Shows **Voice on**, **Voice muted**, **Voice missing** or **Voice failed**. |
 | `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name and its host. |

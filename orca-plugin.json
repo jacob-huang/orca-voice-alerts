@@ -24,6 +24,10 @@
       {
         "id": "voice-alerts.test",
         "title": "Voice Alerts: Say a test phrase"
+      },
+      {
+        "id": "voice-alerts.next-output",
+        "title": "Voice Alerts: Use the next sound output"
       }
     ],
     "statusBarItems": [
@@ -135,6 +139,13 @@
           "System voice"
         ],
         "default": "ryan"
+      },
+      {
+        "key": "outputDevice",
+        "title": "Sound output",
+        "description": "Empty: the system's sound output. To play the alerts on another output, type its name or a part of its name, or run the command Voice Alerts: Use the next sound output. It works on Linux with a Piper voice. If the output is not there, the system's output plays.",
+        "type": "string",
+        "default": ""
       },
       {
         "key": "rate",

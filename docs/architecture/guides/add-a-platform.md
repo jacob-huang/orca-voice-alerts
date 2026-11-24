@@ -10,6 +10,7 @@ Read first: [Orca integration](../3-technical/02-orca-integration.md), [Speech p
 |---|---|---|---|
 | A sound player for Piper's WAV files | `speaker.ts runnersFor` | `pw-play` | `/usr/bin/afplay` |
 | A backup voice | `speaker.ts runnersFor` | `spd-say` | `/usr/bin/say` |
+| A choice of sound output: an option of the player, and a list of the outputs | `speaker.ts runnersFor` `targetFlag`; `outputs.ts listOutputs`; `worker.ts start` | `--target`, and `pw-dump` | none: `afplay` has no such option |
 | The folder of Orca's status store | `details.ts agentHooksDir` | `~/.config/orca/agent-hooks` | `~/Library/Application Support/orca/agent-hooks` |
 | Environment for the sound server | `speaker.ts speechEnv` | `XDG_RUNTIME_DIR` | nothing |
 | Piper and its voices | `speaker.ts PIPER_HOME` | `~/.local/share/piper` | `~/.local/share/piper` |
@@ -22,17 +23,18 @@ Read first: [Orca integration](../3-technical/02-orca-integration.md), [Speech p
 3. Find a backup voice that speaks text and ends when it is done.
 4. Find where Orca keeps `agent-hooks` on the new system. Do not guess. Look on a real machine.
 5. Add the player and the backup voice to `runnersFor` in `src/speaker.ts`. Use absolute paths, because Orca starts workers with a reduced environment.
-6. If the backup voice is a new program, write its runner. See [Change the voice](change-the-voice.md#add-a-speech-backend).
-7. Add the folder to `agentHooksDir` in `src/details.ts`.
-8. Check `speechEnv` in `src/speaker.ts`. Add any variable that the sound server needs.
-9. Check `PIPER_BIN` in `src/speaker.ts`. Python environments on Windows put programs in `Scripts`, not in `bin`.
-10. Check `removeStaleWavs`. It skips the owner check when the system has no user ids.
-11. Add the platform to the test "each platform gets its own player and backup voice" in `src/platform.test.ts`.
-12. Add the platform to the test "the status paths follow the platform" in `src/details.test.ts`.
-13. Run `orca plugin test .`.
-14. Add the install steps for the platform to `RUNBOOK.md`: the checks in step 1, and the packages in step 2.
-15. Change the list of platforms in `README.md`.
-16. Install the plugin on a real machine of the new platform, and listen to an alert.
+6. If the player can play on a chosen sound output, give its option as `targetFlag` in `runnersFor`, write a function that lists the outputs as `listOutputs` does, and use it for the platform in `start` in `src/worker.ts`. Otherwise the **Sound output** setting has no effect there: say so in `README.md`.
+7. If the backup voice is a new program, write its runner. See [Change the voice](change-the-voice.md#add-a-speech-backend).
+8. Add the folder to `agentHooksDir` in `src/details.ts`.
+9. Check `speechEnv` in `src/speaker.ts`. Add any variable that the sound server needs.
+10. Check `PIPER_BIN` in `src/speaker.ts`. Python environments on Windows put programs in `Scripts`, not in `bin`.
+11. Check `removeStaleWavs`. It skips the owner check when the system has no user ids.
+12. Add the platform to the test "each platform gets its own player and backup voice" in `src/platform.test.ts`.
+13. Add the platform to the test "the status paths follow the platform" in `src/details.test.ts`.
+14. Run `orca plugin test .`.
+15. Add the install steps for the platform to `RUNBOOK.md`: the checks in step 1, and the packages in step 2.
+16. Change the list of platforms in `README.md`.
+17. Install the plugin on a real machine of the new platform, and listen to an alert.
 
 ## Rules to keep
 

@@ -118,9 +118,13 @@ A flag, `sessionBoundary`, in a pane's details. When it is true, the plugin stay
 
 The time that a new phase must stay the same before the plugin speaks: 1.5 seconds. A short permission prompt or a turn boundary thus stays silent. (code: alerts.ts createAlerts)
 
+### Sound output
+
+A device that plays sound, such as speakers, a screen or a headset. The **Sound output** setting names the one where the alerts play. Empty, the system's sound output plays: the one that the system uses for all sound. (code: outputs.ts; worker.ts start targetOf)
+
 ### Speech runner
 
-An object that speaks one phrase with a given rate and volume, and can stop it. Each voice is a speech runner. (code: speaker.ts SpeechRunner)
+An object that speaks one phrase with a given rate and volume, on a given sound output if it can, and can stop it. Each voice is a speech runner. (code: speaker.ts SpeechRunner)
 
 ### Stale details
 

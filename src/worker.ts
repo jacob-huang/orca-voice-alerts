@@ -5,14 +5,17 @@ import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from 
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
 import { hostLabel } from './message'
+import { findOutput, listOutputs, nextOutput, settingFor, type Output } from './outputs'
 import { readTurnRecord, type TurnRecord } from './transcript'
-import { createSpeaker, missingModel as missingOnDisk, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
+import { SYSTEM_VOICE, createSpeaker, missingModel as missingOnDisk, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
   turnRecord?: (sessionId: string, transcriptPath?: string) => Promise<TurnRecord | null>
   /** The model file that the chosen voice lacks on this machine, or null. Tests set it, to stay off the disk. */
   missingModel?: (name: string | undefined) => string | null
+  /** Lists the sound outputs of this machine. Null where the player cannot choose one. Tests set it, to stay off PipeWire. */
+  outputs?: (() => Promise<Output[]>) | null
   /** This machine's name, which tests set. */
   hostName?: string
   graceMs?: number
@@ -28,6 +31,34 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   type Settings = Awaited<ReturnType<typeof readSettings>>
   const voiceName = (settings: Settings) => (typeof settings.voice === 'string' ? settings.voice : undefined)
   const missingModel = options.missingModel ?? missingOnDisk
+  const wantedOutput = (settings: Settings) => (typeof settings.outputDevice === 'string' ? settings.outputDevice.trim() : '')
+  // Only pw-play, the Linux player, can be told where to play.
+  const outputs = options.outputs !== undefined ? options.outputs : process.platform === 'linux' ? listOutputs : null
+
+  // The same reason is logged once, not at every alert.
+  let lastOutputNote: string | undefined
+  const noteOutput = (note: string | undefined) => {
+    if (note && note !== lastOutputNote) orca.log(note)
+    lastOutputNote = note
+  }
+
+  /**
+   * The player's target for the chosen sound output. Undefined is the system's output: nothing is chosen,
+   * or the choice cannot be kept. An alert that plays on the usual output is better than one that is lost.
+   */
+  const targetOf = async (settings: Settings): Promise<string | undefined> => {
+    const wanted = wantedOutput(settings)
+    if (!wanted) return void noteOutput(undefined)
+    if (!outputs) return void noteOutput(`sound output: this platform cannot choose one, so "${wanted}" is not used and the system's output plays`)
+    if (voiceName(settings) === SYSTEM_VOICE) return void noteOutput(`sound output: the system voice cannot choose one, so "${wanted}" is not used and the system's output plays`)
+    try {
+      const found = findOutput(await outputs(), wanted)
+      noteOutput(found ? `sound output: ${found.label}` : `sound output: "${wanted}" is not on this machine now, so the system's output plays`)
+      return found?.name
+    } catch (error) {
+      return void noteOutput(`sound output: could not list the outputs, so the system's output plays: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
 
   // What the status bar shows now, so that a phrase changes it only when the state changed.
   // It is kept only once Orca took the update, so an update that failed is tried again.
@@ -73,7 +104,7 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
       if (missing) orca.log(`voice missing: ${missing} is not downloaded on this machine, so the system voice speaks`)
       // Voice failed stays until mute and unmute clear it. A status bar that fails must not cost the phrase.
       if (!reportedFailure) await showStatus(settings).catch(() => {})
-      return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100), name }
+      return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100), name, device: await targetOf(settings) }
     },
     onError: (error) => {
       // Alerts someone relies on must not fail silently: say so once on screen, then only log.
@@ -187,6 +218,24 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     orca.log('say: Voice alerts are working')
     speaker.say('Voice alerts are working')
     return 'Saying a test phrase'
+  })
+
+  orca.commands.register('voice-alerts.next-output', async () => {
+    if (!outputs) return 'Voice Alerts can choose a sound output on Linux only'
+    let list: Output[]
+    try {
+      list = await outputs()
+    } catch (error) {
+      orca.log(`could not list the sound outputs: ${error instanceof Error ? error.message : String(error)}`)
+      return 'Voice Alerts could not list the sound outputs of this machine'
+    }
+    if (!list.length) return 'This machine has no sound output to choose'
+    const next = nextOutput(list, wantedOutput(await readSettings()))
+    await orca.host.call('settings.set', { key: 'outputDevice', value: next ? settingFor(next, list) : '' })
+    // Spoken on the new output, so the person hears where the alerts will play.
+    orca.log('say: Voice alerts play here')
+    speaker.say('Voice alerts play here')
+    return `Voice alerts play on ${next ? next.label : "the system's sound output"}`
   })
 
   void readSettings()

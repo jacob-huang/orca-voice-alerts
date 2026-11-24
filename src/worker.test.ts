@@ -3,6 +3,8 @@ import { start } from './worker'
 import type { SpeechRunner, Voice } from './speaker'
 
 const capabilities = ['agent:read', 'workspace:read', 'settings:own']
+// Every command in the manifest: the worker registers them all.
+const COMMANDS = ['voice-alerts.toggle-mute', 'voice-alerts.test', 'voice-alerts.next-output']
 
 type Listed = { terminalId: string | null; title: string | null; agent: string | null; state: 'working' | 'done'; stateStartedAt: number; sessionId?: string | null; task?: { title: string } | null }
 
@@ -13,7 +15,7 @@ function mountWith(runner: SpeechRunner, settings: Record<string, boolean | numb
   return mountWorker(module, {
     host,
     events: ['agent.status.changed'],
-    commands: ['voice-alerts.toggle-mute', 'voice-alerts.test']
+    commands: COMMANDS
   }).then((worker) => ({ worker, host }))
 }
 
@@ -63,8 +65,8 @@ test('the rate, volume and voice settings reach the voice, with normal volume an
   const second = await mountWith(plain, {})
   await second.worker.command('voice-alerts.test')
   await new Promise((resolve) => setTimeout(resolve, 5))
-  assert.deepEqual(runner.voices, [{ rate: 20, volume: 30, name: 'amy' }])
-  assert.deepEqual(plain.voices, [{ rate: 0, volume: 100, name: undefined }])
+  assert.deepEqual(runner.voices, [{ rate: 20, volume: 30, name: 'amy', device: undefined }])
+  assert.deepEqual(plain.voices, [{ rate: 0, volume: 100, name: undefined, device: undefined }])
 })
 
 test('a real event produces the full sentence through the worker', async () => {
@@ -152,7 +154,7 @@ test('each machine speaks for itself unless the setting says to speak for others
     const runner = silent()
     const host = mockHost({ capabilities, settings, results: { 'workspace.list': { workspaces, truncated: false }, 'agents.list': { agents: [] } } })
     const module = { default: (orca: Parameters<typeof start>[0]) => void start(orca, runner, { graceMs: 0, settleMs: 1, retryMs: 1, hostName: 'devbox1', readDetails: async () => null, turnRecord: async () => null, missingModel: () => null }) }
-    const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
+    const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: COMMANDS })
     const event = { workspaceId: 'r::/srv/orca', workspaceListId: 'list-1', paneKey: 'p1', receivedAt: at, title: 'Login work' }
     await worker.emit('agent.status.changed', { ...event, state: 'working' })
     await worker.emit('agent.status.changed', { ...event, state: 'done' })
@@ -220,7 +222,7 @@ test('choosing another voice in Settings updates the status bar at once, with no
       start(api, runner, { hostName: 'devbox1', turnRecord: async () => null, missingModel: (name) => (here.has(name ?? 'ryan') ? null : `${name}.onnx`) })
     }
   }
-  await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
+  await mountWorker(module, { host, events: ['agent.status.changed'], commands: COMMANDS })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
   const shown = () => host.callsOf('statusBar.update').map((call: { text: string }) => call.text)
   await settle()
@@ -253,7 +255,7 @@ test('a status bar update that fails is tried again at the next alert', async ()
     }
   })
   const module = { default: (api: Parameters<typeof start>[0]) => void start(api, runner, { hostName: 'devbox1', turnRecord: async () => null, missingModel: () => null }) }
-  const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: ['voice-alerts.toggle-mute', 'voice-alerts.test'] })
+  const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: COMMANDS })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
   await settle()
   assert.equal(host.callsOf('statusBar.update').length, 1)
@@ -271,4 +273,106 @@ test('a status bar update that fails is tried again at the next alert', async ()
   await settle()
   assert.equal(host.callsOf('statusBar.update').length, 3)
   assert.equal(runner.said.length, 3)
+})
+
+const DELL = { name: 'alsa_output.usb-Dell', label: 'Dell Speakerphone' }
+const HDMI = { name: 'alsa_output.hdmi', label: 'Screen (HDMI)' }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+const outputLogs = (worker: { logs: readonly string[] }) => worker.logs.filter((line) => line.startsWith('sound output:'))
+
+test('the chosen sound output reaches the player by its own name; with none chosen, the outputs are not even listed', async () => {
+  const runner = silent()
+  let listed = 0
+  const outputs = async () => {
+    listed += 1
+    return [DELL, HDMI]
+  }
+  const unset = await mountWith(runner, {}, { outputs })
+  await unset.worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(listed, 0)
+  const { worker } = await mountWith(runner, { outputDevice: ' hdmi ' }, { outputs })
+  await worker.command('voice-alerts.test')
+  await settle()
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(listed, 2)
+  assert.deepEqual(runner.voices.map((voice) => voice.device), [undefined, 'alsa_output.hdmi', 'alsa_output.hdmi'])
+  // The same thing is logged once, not at each alert.
+  assert.deepEqual(outputLogs(worker), ['sound output: Screen (HDMI)'])
+})
+
+test('a chosen sound output that is away never costs the alert: the system output plays', async () => {
+  const runner = silent()
+  let list: (() => Promise<typeof DELL[]>) = async () => [DELL]
+  const { worker } = await mountWith(runner, { outputDevice: 'Headset' }, { outputs: () => list() })
+  await worker.command('voice-alerts.test')
+  await settle()
+  list = async () => {
+    throw new Error('pw-dump not found')
+  }
+  await worker.command('voice-alerts.test')
+  await settle()
+  list = async () => [DELL, { name: 'bluez_output.1', label: 'Headset' }]
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(runner.said.length, 3)
+  assert.deepEqual(runner.voices.map((voice) => voice.device), [undefined, undefined, 'bluez_output.1'])
+  assert.deepEqual(outputLogs(worker), [
+    `sound output: "Headset" is not on this machine now, so the system's output plays`,
+    `sound output: could not list the outputs, so the system's output plays: pw-dump not found`,
+    'sound output: Headset'
+  ])
+})
+
+test('the system voice, and a platform with no choice of output, play on the system output and say why once', async () => {
+  const system = silent()
+  const first = await mountWith(system, { outputDevice: 'Dell', voice: 'system' }, { outputs: async () => [DELL] })
+  await first.worker.command('voice-alerts.test')
+  await settle()
+  await first.worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(system.voices.map((voice) => voice.device), [undefined, undefined])
+  assert.deepEqual(outputLogs(first.worker), [`sound output: the system voice cannot choose one, so "Dell" is not used and the system's output plays`])
+
+  const mac = silent()
+  const second = await mountWith(mac, { outputDevice: 'Dell' }, { outputs: null })
+  await second.worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(mac.voices.map((voice) => voice.device), [undefined])
+  assert.deepEqual(outputLogs(second.worker), [`sound output: this platform cannot choose one, so "Dell" is not used and the system's output plays`])
+  assert.equal(await second.worker.command('voice-alerts.next-output'), 'Voice Alerts can choose a sound output on Linux only')
+  assert.equal(second.host.data().settings.outputDevice, 'Dell')
+})
+
+test('the next-output command steps through the outputs, keeps the choice, and speaks on it', async () => {
+  const runner = silent()
+  const { worker, host } = await mountWith(runner, {}, { outputs: async () => [DELL, HDMI] })
+  const chosen: unknown[] = []
+  const replies: unknown[] = []
+  for (let step = 0; step < 3; step += 1) {
+    replies.push(await worker.command('voice-alerts.next-output'))
+    await settle()
+    chosen.push(host.data().settings.outputDevice)
+  }
+  assert.deepEqual(replies, ['Voice alerts play on Dell Speakerphone', 'Voice alerts play on Screen (HDMI)', "Voice alerts play on the system's sound output"])
+  assert.deepEqual(chosen, ['Dell Speakerphone', 'Screen (HDMI)', ''])
+  assert.deepEqual(runner.said, ['Voice alerts play here', 'Voice alerts play here', 'Voice alerts play here'])
+  assert.deepEqual(runner.voices.map((voice) => voice.device), ['alsa_output.usb-Dell', 'alsa_output.hdmi', undefined])
+  assert.deepEqual(worker.refusals, [])
+})
+
+test('the next-output command changes nothing when the machine has no output, or cannot list them', async () => {
+  const runner = silent()
+  const none = await mountWith(runner, { outputDevice: 'Dell' }, { outputs: async () => [] })
+  assert.equal(await none.worker.command('voice-alerts.next-output'), 'This machine has no sound output to choose')
+  const broken = await mountWith(runner, { outputDevice: 'Dell' }, {
+    outputs: async () => {
+      throw new Error('no PipeWire')
+    }
+  })
+  assert.equal(await broken.worker.command('voice-alerts.next-output'), 'Voice Alerts could not list the sound outputs of this machine')
+  assert.equal(none.host.data().settings.outputDevice, 'Dell')
+  assert.equal(broken.host.data().settings.outputDevice, 'Dell')
+  assert.deepEqual(runner.said, [])
 })

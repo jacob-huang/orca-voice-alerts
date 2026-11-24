@@ -21,6 +21,9 @@ flowchart TD
 |---|---|---|
 | Piper, its voice model, or the player fails | The same sentence in the system voice | `Piper failed, using the system voice: <error>`, once only |
 | The chosen Piper voice is not downloaded on this machine, or only half of it is | The same sentence in the system voice, and **Voice missing** in the status bar until the voice is there or another is chosen | `voice missing: <model file> is not downloaded on this machine, so the system voice speaks` for each sentence |
+| The chosen sound output is not on the machine now, for example a headset that is off | The same sentence on the system's sound output | `sound output: "<setting>" is not on this machine now, so the system's output plays`, once until it changes |
+| The sound outputs cannot be listed | The same sentence on the system's sound output | `sound output: could not list the outputs, so the system's output plays: <error>`, once until it changes |
+| A sound output is chosen, but the platform or the system voice cannot use it | The same sentence on the system's sound output | `sound output: this platform cannot choose one, …` or `sound output: the system voice cannot choose one, …`, once until it changes |
 | The system voice also fails | No sound, and **Voice failed** in the status bar | `speech failed: <error>` for each sentence |
 | A process does not end | The process stops after 5 minutes. If it was Piper or its player, the system voice speaks. | the error of the stopped process |
 

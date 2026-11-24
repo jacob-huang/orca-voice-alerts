@@ -40,5 +40,6 @@ For a new decision, copy an existing record. Give it the next number and the sta
 | [0012](0012-partly-done-and-completed.md) | Say "is partly done" while subagents run, and "completed" when nothing is left | Accepted |
 | [0013](0013-read-the-agents-own-record.md) | Read the Claude agent's own record of its turn | Accepted |
 | [0014](0014-choose-the-voice-from-a-list.md) | Let the person choose the voice from a fixed list | Accepted |
+| [0015](0015-choose-the-sound-output-by-name.md) | Let the person choose the sound output by its name | Accepted |
 
 Next: [Guides](../guides/add-or-change-an-alert.md)

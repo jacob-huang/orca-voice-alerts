@@ -77,6 +77,26 @@ test('the player gets no volume option at 100, and its own option below it', asy
   assert.deepEqual(readFileSync(`${log}.args`, 'utf8').trim().split('\n'), ['WAV|', '-v|0.4|WAV|', '--volume|0.4|WAV|'])
 })
 
+test('the player gets the chosen sound output as its target, only where it has that option', async () => {
+  const { dir, log, piper } = setup()
+  const player = stub(dir, 'player', `printf '%s|' "$@" | sed 's/[^|]*voice-alerts-[^|]*/WAV/' >> "${log}.args"; echo >> "${log}.args"`)
+  const speak = (runner: SpeechRunner, volume: number, device?: string) =>
+    new Promise<Error | null>((resolve) => void runner.speak('x', { rate: 0, volume, device }, resolve))
+  const linux = createPiper(player, piper, 'model', '--volume', '--target')
+  await speak(linux, 100, 'alsa_output.usb-Dell')
+  await speak(linux, 40, '-odd name')
+  await speak(linux, 100)
+  await speak(createPiper(player, piper, 'model', '-v'), 100, 'alsa_output.usb-Dell')
+  assert.deepEqual(readFileSync(`${log}.args`, 'utf8').trim().split('\n'), [
+    '--target|alsa_output.usb-Dell|WAV|',
+    '--volume|0.4|--target|-odd name|WAV|',
+    'WAV|',
+    'WAV|'
+  ])
+  assert.equal(runnersFor('linux').targetFlag, '--target')
+  assert.equal(runnersFor('darwin').targetFlag, undefined)
+})
+
 test('macOS and Linux players use their own volume option', () => {
   assert.equal(runnersFor('darwin').volumeFlag, '-v')
   assert.equal(runnersFor('linux').volumeFlag, '--volume')

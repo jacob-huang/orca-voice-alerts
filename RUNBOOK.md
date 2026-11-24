@@ -26,6 +26,7 @@ Then, on Linux only:
 
 ```sh
 command -v pw-play         # required
+command -v pw-dump         # lists the sound outputs, for the Sound output setting; it comes with pw-play
 command -v spd-say         # backup voice, optional but recommended
 ```
 
@@ -158,7 +159,7 @@ The machine is the one that the workspace is on, named by its host name. Each ma
 
 Task is the title of the task that Orca dispatched to the agent, or else the title on its terminal tab.
 
-It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the speech rate and volume. Replies are typed, or spoken through Orca's voice dictation.
+It stays silent when the person stops an agent themselves. The status bar item mutes it and stops speech. Settings → Plugins → Voice Alerts turns each alert and each part of the sentence on or off, and sets the voice, the speech rate, the volume and the sound output. The alerts play on the system's sound output unless the person chooses another: on Linux with a Piper voice, the command **Voice Alerts: Use the next sound output** steps through the outputs of the machine. Replies are typed, or spoken through Orca's voice dictation.
 
 **Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 
@@ -267,7 +268,8 @@ On `FAIL`, alerts still play, but they leave out What, and the agent type when O
 | A new release has not arrived | Orca waits 12 hours after it first sees a release, and checks every 6 hours. Run `orca plugin update jacob-huang.voice-alerts --json` to update now. If it stops with `approval_required`, the release asks for more access: show the person what it lists before approving. `git_auth_failed` means repeat step 3. |
 | Too many alerts while running a fleet of agents | "Finished" fires for every agent turn, including short-lived workers. Turn off **Announce when an agent finishes** in Settings. |
 | Alerts never include What | The plugin cannot read Orca's status store or the Claude agent's transcript, whose formats are undocumented. The agent type comes from Orca's agent list first, so it is usually still spoken. The log says `no fresh details`, or once `could not read Orca's status database`. Run the check under [After upgrading Orca](#after-upgrading-orca). On macOS the plugin reads `~/Library/Application Support/orca/agent-hooks/`, which one Mac confirmed. Agents in Orca's own chat never get What; see step 6. |
-| `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. |
+| `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. On Linux, if the Sinks list shows only **Dummy Output**, the machine has no sound output now: a screen sleeps, or a device is unplugged. Check also the **Sound output** setting: the log line that starts with `sound output:` says where the alerts play. |
+| Alerts play on the wrong speakers, though **Sound output** is set | The log says why, in a line that starts with `sound output:`. `is not on this machine now` means no output has that name: the device is off or unplugged, or the name is wrong. Compare it with the Sinks list of `wpctl status`, or run **Voice Alerts: Use the next sound output**. `the system voice cannot choose one` and `this platform cannot choose one` mean the setting has no effect there: it needs Linux and a Piper voice. If the log has `Piper failed`, the system voice spoke, and it always uses the system's output. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
 | Plugin missing after restarting Orca | Not tested. Run `orca plugin list`, and repeat the install in step 5 if it is gone. |
 | Worker's `spd-say` hangs until a 5 minute timeout | Orca starts workers with a reduced environment. `speechEnv()` in `src/speaker.ts` already sets `XDG_RUNTIME_DIR`; check it is still there. |
