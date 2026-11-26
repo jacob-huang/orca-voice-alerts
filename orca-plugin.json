@@ -4,6 +4,7 @@
   "name": "Voice Alerts",
   "version": "0.5.3",
   "description": "Speaks aloud when an agent needs input, finishes or fails. Local, with Piper or the system voice.",
+  "license": "MIT",
   "engines": {
     "orca": ">=1.4.272"
   },

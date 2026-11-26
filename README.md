@@ -187,3 +187,7 @@ Orca installs from `orca-catalog.json`, not from GitHub releases: each machine t
 `orca-catalog.json` names whatever repository `origin` points to when the release script runs. In a fork, or a copy pushed to another host, the first release rewrites it to name the fork. It keeps earlier releases whose commits the fork has. Then install from the fork, following RUNBOOK.md with its owner and repository: `orca plugin catalog add <owner>/<repo>` and `orca plugin install <owner>.voice-alerts`, with the owner in lower case. Releasing from a branch other than `main` also needs `--ref <branch>` on `catalog add`.
 
 Keep `orca-catalog.json` out of pull requests to the repository you forked, since your copy names your fork.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
