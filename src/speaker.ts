@@ -44,6 +44,12 @@ export function speechEnv(): NodeJS.ProcessEnv {
   return { ...process.env, ...(needsRuntimeDir ? { XDG_RUNTIME_DIR: `/run/user/${uid}` } : {}) }
 }
 
+// Piper runs its voices on onnxruntime, whose builds since 1.32 queue Microsoft telemetry on each run:
+// a device id, the program's path, the CPU and the OS. This switch stops it, so speech stays on the machine.
+export function piperEnv(): NodeJS.ProcessEnv {
+  return { ...process.env, ORT_DISABLE_TELEMETRY: '1' }
+}
+
 export function createSpdSay(bin = 'spd-say'): SpeechRunner {
   return {
     speak(text, { rate, volume }, done) {
@@ -162,7 +168,7 @@ export function createPiper(
       child = execFile(
         bin,
         ['--model', typeof model === 'function' ? model(name) : model, '--length-scale', String(lengthScale(rate)), '--output_file', wav],
-        { timeout: SPEAK_TIMEOUT_MS },
+        { timeout: SPEAK_TIMEOUT_MS, env: piperEnv() },
         (error) => {
           if (error || cancelled) return finish(error)
           const volumeArgs = isNormal(volume) ? [] : [volumeFlag, String(playerVolume(volume))]

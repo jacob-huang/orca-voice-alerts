@@ -1,8 +1,8 @@
 import { assert, test } from 'orca/testing'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createSpeaker, lengthScale, missingModel, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
+import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createPiper, createSpeaker, lengthScale, missingModel, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
 
 const NORMAL: Voice = { rate: 0, volume: 100 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -98,6 +98,21 @@ test('a volume outside 0 to 100 is held inside it', () => {
 test('a volume that is not a number counts as normal', () => {
   assert.equal(playerVolume(Number.NaN), 1)
   assert.equal(spdVolume(Number.NaN), 0)
+})
+
+test('Piper runs with onnxruntime telemetry turned off', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'voice-alerts-test-'))
+  try {
+    // A stand-in for Piper that writes down the switch it was given, then fails, so no player starts.
+    const seen = join(dir, 'seen')
+    const bin = join(dir, 'piper')
+    writeFileSync(bin, `#!/bin/sh\nprintf '%s' "$ORT_DISABLE_TELEMETRY" > '${seen}'\nexit 1\n`, { mode: 0o755 })
+    const error = await new Promise<Error | null>((resolve) => createPiper('true', bin, 'model.onnx').speak('Hello', NORMAL, resolve))
+    assert.ok(error)
+    assert.equal(readFileSync(seen, 'utf8'), '1')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a failed voice falls back to the backup; a working one does not', async () => {

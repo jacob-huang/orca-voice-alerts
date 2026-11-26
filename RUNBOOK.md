@@ -68,6 +68,22 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 450 MB. If the person then chooses one of them, the system voice speaks.
 
+**Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Builds from 1.32 on queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
+
+```sh
+export ORT_DISABLE_TELEMETRY=1
+# For later shells: ~/.zprofile on macOS, ~/.profile on Linux.
+profile=~/.profile; [ "$(uname -s)" = Darwin ] && profile=~/.zprofile
+grep -qs ORT_DISABLE_TELEMETRY "$profile" || echo 'export ORT_DISABLE_TELEMETRY=1' >> "$profile"
+# Linux only: for programs the desktop starts, Orca among them, from the next login.
+if [ "$(uname -s)" = Linux ]; then
+  mkdir -p ~/.config/environment.d
+  echo 'ORT_DISABLE_TELEMETRY=1' > ~/.config/environment.d/90-onnxruntime-telemetry.conf
+fi
+```
+
+Tell the person which files this changed.
+
 ```sh
 python3 -m venv ~/.local/share/piper/venv
 ~/.local/share/piper/venv/bin/pip install piper-tts
@@ -85,6 +101,14 @@ echo "Piper is working." | ~/.local/share/piper/venv/bin/piper \
 if [ "$(uname -s)" = Darwin ]; then afplay /tmp/voice-alerts-check.wav; else pw-play /tmp/voice-alerts-check.wav; fi
 rm -f /tmp/voice-alerts-check.wav
 ```
+
+Check that nothing was queued. onnxruntime keeps its queue in a folder named `.onnxruntime` under `Microsoft/DeveloperTools`, in `~/.cache` on Linux. This should print nothing:
+
+```sh
+find ~/.cache ~/Library/Caches -maxdepth 4 -type d -path '*Microsoft/DeveloperTools/.onnxruntime' 2>/dev/null
+```
+
+If it prints a folder, Piper ran at some point without the switch, on this or an earlier install. Delete the folder, which holds the queued events and the device id, and tell the person. Then check that `echo $ORT_DISABLE_TELEMETRY` prints `1`, and run the check above again.
 
 ## 5. Install the plugin
 
@@ -192,6 +216,10 @@ ls ~/.local/share/piper/voices/*.onnx
 
 Then verify as in step 6, with the person's chosen voice.
 
+### Telemetry on machines installed before 0.5.3
+
+Versions before 0.5.3 start Piper without `ORT_DISABLE_TELEMETRY=1`, so with onnxruntime 1.32 or later each alert queued a Microsoft telemetry event. Updating the plugin stops new ones, but leaves what is queued. On each such machine, do the telemetry part of step 4: make the switch the default, then check for the `.onnxruntime` folder and delete it.
+
 ## After upgrading Orca
 
 What comes from Orca's own status store, which is undocumented and can change in any release. So does the agent type, when Orca's agent list does not have the agent. Orca 1.4.261 and later keep it in the SQLite database `agent-hooks/last-status.db`, with one row per pane keyed `entry`, a NUL byte, then the pane key. Earlier versions wrote `agent-hooks/last-status.json`. The plugin reads the database when it exists, else the JSON file.
@@ -272,6 +300,7 @@ On `FAIL`, alerts still play, but they leave out What, and the agent type when O
 | `say:` line and no errors, but no sound | Wrong output device or low volume. Check `wpctl status` on Linux, or Sound settings on macOS. On Linux, if the Sinks list shows only **Dummy Output**, the machine has no sound output now: a screen sleeps, or a device is unplugged. Check also the **Sound output** list in the Voice Alerts panel: the log line that starts with `sound output:` says where the alerts play. |
 | Alerts play on the wrong speakers, though a **Sound output** is chosen | The Voice Alerts panel says why, and so does the log, in a line that starts with `sound output:`. `is not connected now` means the machine does not have the chosen output: the device is off or unplugged. `The system voice always plays on the system's sound output` and `on Linux only` mean the choice has no effect there: it needs Linux and a Piper voice. If the log has `Piper failed`, the system voice spoke, and it always uses the system's output. |
 | The **Sound output** list lacks a device | The list has the outputs that PipeWire has now. Compare it with the Sinks list of `wpctl status`. A device that is absent there is off, unplugged or asleep. Press **Refresh** after it is back. |
+| `piper.download_voices` prints nothing for many minutes, and no new `.onnx` file appears | Its connection died, and the downloader sets no network timeout, so it waits forever. Stop it with Ctrl-C and run it again: voices already downloaded are skipped. If it stalls again, add a timeout: `~/.local/share/piper/venv/bin/python -c "import socket,sys,runpy; socket.setdefaulttimeout(30); sys.argv[0]='download_voices'; runpy.run_module('piper.download_voices', run_name='__main__')" <voices>`. |
 | A USB speaker or speakerphone is plugged in, but `wpctl status` lists it only under Sources, not Sinks | Linux only. The USB bus has no room for its speaker stream. `journalctl -k | grep -i bandwidth` shows `Not enough bandwidth for altsetting` and `usb_set_interface failed (-28)`. It happens with a USB 1.1 (12M in `lsusb -t`) audio device behind a hub that has one translator for all its slow devices (`Single TT` in `lsusb -v`), such as a KVM switch's hub shared with a keyboard, mouse receiver or security key. Some host controllers refuse where others manage: seen on an Intel 800 Series controller, while the same device and KVM worked on three other machines. A USB3 port does not help, because a USB 1.1 device always travels on the USB 2.0 wires. Fix: put a separate USB hub between the KVM and the device, so the device gets that hub's translator to itself, or plug it straight into the computer. Then choose it in the **Sound output** list. |
 | The sound output that was set in version 0.5.0 is gone | Version 0.5.0 kept a typed name in a setting. Later versions keep the choice from the panel in the plugin's own store, and do not read the old setting. Choose the output again in the panel. |
 | `orca plugin types` or `plugin create` fails with `ENOENT ... orca.d.ts` | Seen on 1.4.251 AppImage builds. It only affects type-checking; the tests and plugin still run. |
