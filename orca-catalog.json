@@ -16,9 +16,49 @@
       ],
       "releases": [
         {
+          "version": "0.5.4",
+          "commit": "8689b00890f2e78fa0036767fea50932b8293c1d",
+          "contentHash": "09ba4ed2452a1d56c02569cad2e61c0600585c719464a4e9137818f6c7eba887",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.272",
+          "name": "Voice Alerts",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Voice Alerts"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Mute or unmute"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Say a test phrase"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Use the next sound output"
+            },
+            {
+              "kind": "events",
+              "name": "agent.status.changed"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Voice on"
+            }
+          ],
+          "capabilities": [
+            "agent:read",
+            "workspace:read",
+            "settings:own",
+            "storage:own"
+          ]
+        },
+        {
           "version": "0.5.3",
-          "commit": "6c683b7b8fd82a199133da7e4909cf21f5f0e23a",
-          "contentHash": "eb2c8067c0753294e8e072ef166ab9036ca1cddf19c1d20d3b8e938d0fb1fec7",
+          "commit": "fdc974ab5f236a06147de49acbaed9ac48426fb4",
+          "contentHash": "d05642e6d2ea950ef54d65f9ebf4255f35fd8cdd96df283fa39a31cb6735d219",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -57,8 +97,8 @@
         },
         {
           "version": "0.5.2",
-          "commit": "81df29145d038a979ffe33964b39b8883bcbf92a",
-          "contentHash": "63ebd20c2a999e25bb1d8d37532194c462b171ffd6f551037abbe14af913d175",
+          "commit": "e07df2a0997d3eb04c6a9cf9489cab1ea75f2d43",
+          "contentHash": "228d6a44346ff6edf5f690737b0907d5cc117d3d6e569ce6be9f2b57f274960d",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -97,8 +137,8 @@
         },
         {
           "version": "0.5.1",
-          "commit": "85bef77e29b68ede6b8a7bcba1a73c2415cef317",
-          "contentHash": "54de9e3befd5332037cd1f0fe4748d7e52ab4c1a5762e2365328623568db27dc",
+          "commit": "05fd0c2724a5733f40205d5ddea841f41f7903c8",
+          "contentHash": "040a7ee5196649fd5ddc0aa527fced0a02a16bfe9f4aaac98623fad29e839968",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -137,8 +177,8 @@
         },
         {
           "version": "0.5.0",
-          "commit": "cb2494363f4211b9fc055f0fef785403783bc6f5",
-          "contentHash": "f508547e48da51a0de06aa23364d3c1ca45d9e12b7a8f9a3b4d1ca43b87d0907",
+          "commit": "7d894687610af027e22727d0a548f1ceb2ba1ba0",
+          "contentHash": "4305c089b2397c6132cf8179940c2760b1bd8761eb383756ef716714da0f0ab9",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -172,8 +212,8 @@
         },
         {
           "version": "0.4.2",
-          "commit": "0994e07769140775a269bff01ad72ce0e3c05b3e",
-          "contentHash": "fb8e8a51eef14c7aebbce5198ac957c5f5bd4d7b7d3acd738f169f6b951a87ff",
+          "commit": "a70de420e792121960f2ea5b0eba8392e1d25708",
+          "contentHash": "72e28a8b308916d697762b281abc22f9d3cb40edd9ebbb264abbd3a6fbd146cd",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -203,8 +243,8 @@
         },
         {
           "version": "0.4.1",
-          "commit": "d4b1f2c781ddeea1bbfd8216443cf6e6fff213c0",
-          "contentHash": "e949289c54de212f70ebfcf220a9ebc438b268180850d3b8d2a7a26b81618044",
+          "commit": "bc23884323e5da8a53550a61831395400bd15026",
+          "contentHash": "80a7ca0d0473799d755b12e5c3869849469879ab99ca9b6b707cec6114ff98b9",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -234,8 +274,8 @@
         },
         {
           "version": "0.4.0",
-          "commit": "359e5df068a641854263adf81507eea0d18e84e9",
-          "contentHash": "de1009d540f6094c4865328df8eab3a98a37536d4b125ce9faf172c8c758e86f",
+          "commit": "b1149f4c886a2f52f19d1c725d23837058c58515",
+          "contentHash": "2b070d522e0d8da773627ec1b935f111908316ecee1e95362e6c411180c94c5f",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.272",
           "name": "Voice Alerts",
@@ -265,8 +305,8 @@
         },
         {
           "version": "0.3.1",
-          "commit": "a191480a6e15196a74c88d075b372170cf518d31",
-          "contentHash": "1c6082f85c6edbaeb95fe75b15af69943fc0c088ccddb93a9402637d048efb45",
+          "commit": "5e9fb82ec87d6c6cfac2e36cc679f870892d3d17",
+          "contentHash": "c621e0ae20accfef94961b0d90b7dd5b4f28dd189c94522cf2fb9876f3439cd1",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.248",
           "name": "Voice Alerts",
@@ -296,8 +336,8 @@
         },
         {
           "version": "0.3.0",
-          "commit": "0932484717527ce99828faad761c92836c4e936d",
-          "contentHash": "125cf6193313435939ac922dff703f6c4e4aa2c089ca954f439fbfe59dba0750",
+          "commit": "a35183e1f80d78268c67d580042c023ff0ab4f1e",
+          "contentHash": "c326e51882c6364c2a95df057df6a0acc28a4b0bed5fa5375aa53e8f36cc4206",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.248",
           "name": "Voice Alerts",
@@ -327,8 +367,8 @@
         },
         {
           "version": "0.2.1",
-          "commit": "69614877bc3a12fa867753396244c664872cc79d",
-          "contentHash": "594943c4ad1c4a12cfcaa622577cb869b883c2a893a4cdb3a03e78cd2edb2e89",
+          "commit": "942ac7c6b646f335f0cf03d5462f58d30205f516",
+          "contentHash": "442cc264b3f36289ccb4cc2deca5a0e92e2cca3388a78730321643a953576ae0",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.248",
           "name": "Voice Alerts",
@@ -358,8 +398,8 @@
         },
         {
           "version": "0.2.0",
-          "commit": "f5ad149246de9c47863c54817ff1a06b905bb105",
-          "contentHash": "f5c4014f83170e707f770a677499534218e1c5ba2137267d1235916e9242cf43",
+          "commit": "03ff542a18c83b03f3cdbddb4a0d1d6d478ea4ee",
+          "contentHash": "e205f0b5cb9ef4b215599c9adbf48f3191ca44af7c15e66e5a73135b6872faa4",
           "execution": "trusted-worker",
           "minimumOrca": "1.4.248",
           "name": "Voice Alerts",
