@@ -68,7 +68,7 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 450 MB. If the person then chooses one of them, the system voice speaks.
 
-**Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Builds from 1.32 on queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
+**Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Its builds (1.31.1 and 1.32.0 seen, and likely others) queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
 
 ```sh
 export ORT_DISABLE_TELEMETRY=1
@@ -218,7 +218,7 @@ Then verify as in step 6, with the person's chosen voice.
 
 ### Telemetry on machines installed before 0.5.3
 
-Versions before 0.5.3 start Piper without `ORT_DISABLE_TELEMETRY=1`, so with onnxruntime 1.32 or later each alert queued a Microsoft telemetry event. Updating the plugin stops new ones, but leaves what is queued. On each such machine, do the telemetry part of step 4: make the switch the default, then check for the `.onnxruntime` folder and delete it.
+Versions before 0.5.3 start Piper without `ORT_DISABLE_TELEMETRY=1`, so each alert queued a Microsoft telemetry event. Updating the plugin stops new ones, but leaves what is queued. On each such machine, do the telemetry part of step 4: make the switch the default, then check for the `.onnxruntime` folder and delete it.
 
 ## After upgrading Orca
 

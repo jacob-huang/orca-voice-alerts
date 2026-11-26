@@ -44,7 +44,7 @@ export function speechEnv(): NodeJS.ProcessEnv {
   return { ...process.env, ...(needsRuntimeDir ? { XDG_RUNTIME_DIR: `/run/user/${uid}` } : {}) }
 }
 
-// Piper runs its voices on onnxruntime, whose builds since 1.32 queue Microsoft telemetry on each run:
+// Piper runs its voices on onnxruntime, whose Linux builds (1.31.1 and 1.32.0 seen) queue Microsoft telemetry on each run:
 // a device id, the program's path, the CPU and the OS. This switch stops it, so speech stays on the machine.
 export function piperEnv(): NodeJS.ProcessEnv {
   return { ...process.env, ORT_DISABLE_TELEMETRY: '1' }

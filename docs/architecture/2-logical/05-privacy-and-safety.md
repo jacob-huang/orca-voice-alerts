@@ -67,7 +67,7 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 | Text on stdin | Piper gets the sentence on its input, not as an argument. | `speaker.ts createPiper` |
 | No text as a flag | Each sentence starts with the time or a word, so it cannot start with `-`. | `speaker.ts spdSay`; `message.ts compose` |
 | Time limit | Each process stops after 5 minutes. | `speaker.ts SPEAK_TIMEOUT_MS` |
-| No telemetry from Piper | Piper starts with `ORT_DISABLE_TELEMETRY=1`. Without it, onnxruntime 1.32 and later queue a Microsoft telemetry event on each run, with a device id, the program's path, the CPU and the OS. | `speaker.ts piperEnv` |
+| No telemetry from Piper | Piper starts with `ORT_DISABLE_TELEMETRY=1`. Without it, onnxruntime (1.31.1 and 1.32.0 seen) queues a Microsoft telemetry event on each run, with a device id, the program's path, the CPU and the OS. | `speaker.ts piperEnv` |
 
 ## Known gaps
 
