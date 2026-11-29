@@ -166,6 +166,7 @@ test('each voice in the list has its model file, and an unknown name gets the de
   assert.equal(modelFor('lessac-high', '/voices'), '/voices/en_US-lessac-high.onnx')
   assert.equal(modelFor('ljspeech', '/voices'), '/voices/en_US-ljspeech-high.onnx')
   assert.equal(modelFor('cori', '/voices'), '/voices/en_GB-cori-high.onnx')
+  assert.equal(modelFor('mei', '/voices'), '/voices/en_US-mei-high.onnx')
   assert.equal(modelFor('lessac', '/voices'), '/voices/en_US-lessac-medium.onnx')
   assert.equal(modelFor('amy', '/voices'), '/voices/en_US-amy-medium.onnx')
   const fallback = modelFor(DEFAULT_VOICE, '/voices')

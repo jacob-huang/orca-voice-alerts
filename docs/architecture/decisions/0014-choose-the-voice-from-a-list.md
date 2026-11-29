@@ -13,6 +13,7 @@ An Orca setting can show a list only if the manifest names each value. The plugi
 ## Decision
 
 - The setting **Voice** chooses the voice from a fixed list: six Piper voices, and the system voice.
+- Since decision [0017](0017-take-a-voice-from-outside-pipers-list.md), the list has a seventh Piper voice, Mei, which is not from Piper's own list.
 - Four voices are high quality: Ryan, Lessac, LJSpeech and Cori, which is British. Two are medium quality: Lessac and Amy. The list shows the quality of each.
 - The list has English voices with one speaker only. `en_US-libritts-high` is high quality too, but it has 904 speakers and no one voice.
 - Ryan stays the default, so a machine that changes nothing sounds as before.

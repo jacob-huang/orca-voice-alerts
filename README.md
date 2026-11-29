@@ -87,6 +87,7 @@ To hear the current voice, run **Voice Alerts: Say a test phrase**: click outsid
 | Lessac | High | |
 | LJSpeech | High | |
 | Cori | High | British English |
+| Mei | High | Not from Piper's own list. It has its own download. Its sound is at 32,000 Hz; the other voices are at 22,050 Hz. |
 | Lessac | Medium | A smaller download |
 | Amy | Medium | A smaller download |
 | System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |

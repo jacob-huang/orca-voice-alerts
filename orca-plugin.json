@@ -159,6 +159,7 @@
           "lessac-high",
           "ljspeech",
           "cori",
+          "mei",
           "lessac",
           "amy",
           "system"
@@ -168,6 +169,7 @@
           "Lessac (high)",
           "LJSpeech (high)",
           "Cori (high, British)",
+          "Mei (high)",
           "Lessac (medium)",
           "Amy (medium)",
           "System voice"

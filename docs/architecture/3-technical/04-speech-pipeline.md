@@ -53,11 +53,13 @@ The **Voice** setting chooses the voice. The worker reads it before each sentenc
 | `lessac-high` | Lessac (high) | Piper with `en_US-lessac-high` |
 | `ljspeech` | LJSpeech (high) | Piper with `en_US-ljspeech-high` |
 | `cori` | Cori (high, British) | Piper with `en_GB-cori-high` |
+| `mei` | Mei (high) | Piper with `en_US-mei-high`, which is not from Piper's own list |
 | `lessac` | Lessac (medium) | Piper with `en_US-lessac-medium` |
 | `amy` | Amy (medium) | Piper with `en_US-amy-medium` |
 | `system` | System voice | The backup voice, with no try of Piper |
 
 - Each voice in the list has one speaker. `en_US-libritts-high` is not in the list, because it has 904 speakers and no one voice. (observed: Piper 1.8.0, 2026-11-23)
+- Mei comes from its maker's repository, not from Piper's list. The runbook downloads it at a fixed revision and checks its files. Its sound file is at 32,000 Hz; those of the other voices are at 22,050 Hz. The player takes the rate from the file, so the plugin passes no option for it. See decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md). (observed: Piper 1.8.0 and `pw-play` on Linux, 2026-11-29)
 - A value that is not in the list counts as `ryan`. Thus a bad setting cannot silence alerts, and cannot point to a file outside the voices folder.
 - If the model of the chosen voice is not on the machine, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules). The status bar then shows **Voice missing**, with the missing file in its tooltip, and the log says `voice missing` for each sentence. (code: speaker.ts missingModel; worker.ts start showStatus)
 - A voice needs two files: the model, `<model>.onnx`, and its settings file, `<model>.onnx.json`. A download that stopped halfway can leave one without the other. Piper fails without either, so the plugin calls the voice missing if either is absent. (observed: Piper 1.8.0, 2026-11-23)

@@ -21,7 +21,7 @@ The source of the keys and defaults is `contributes.settings` in `orca-plugin.js
 | `machineName` | text, one of `alias`, `hostname` | `alias` | The name that is said for this machine. `alias`: the computer alias, or the host name when no alias is set. `hostname`: the host name, and the alias is kept for later. | `worker.ts` `localName` |
 | `announceRemote` | boolean | `false` | Speaks also for agents on other machines that this Orca reaches. Off, each machine speaks only for its own agents. | `worker.ts` describer `settings` |
 | `speakWhat` | boolean | `true` | Adds the What part. | `worker.ts` describer `settings` |
-| `voice` | text, one of `ryan`, `lessac-high`, `ljspeech`, `cori`, `lessac`, `amy`, `system` | `ryan` | The voice. Orca shows each Piper voice with its quality, and System voice last. See [Speech pipeline](04-speech-pipeline.md#the-voice). | `worker.ts` speaker `voice` |
+| `voice` | text, one of `ryan`, `lessac-high`, `ljspeech`, `cori`, `mei`, `lessac`, `amy`, `system` | `ryan` | The voice. Orca shows each Piper voice with its quality, and System voice last. See [Speech pipeline](04-speech-pipeline.md#the-voice). | `worker.ts` speaker `voice` |
 | `rate` | integer, -100 to 100 | `0` | Speech rate. See [Speech pipeline](04-speech-pipeline.md#the-rate). | `worker.ts` speaker `voice` |
 | `volume` | integer, 0 to 100 | `100` | Volume of the alerts only, not of the system. See [Speech pipeline](04-speech-pipeline.md#the-volume). | `worker.ts` speaker `voice` |
 

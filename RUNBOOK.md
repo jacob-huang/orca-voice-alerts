@@ -66,7 +66,7 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 ## 4. Install Piper and the voices
 
-The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 450 MB. If the person then chooses one of them, the system voice speaks.
+The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 570 MB. If the person then chooses one of them, the system voice speaks.
 
 **Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Its builds (1.31.1 and 1.32.0 seen, and likely others) queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
 
@@ -92,6 +92,21 @@ cd ~/.local/share/piper/voices
 ~/.local/share/piper/venv/bin/python -m piper.download_voices en_US-ryan-high en_US-lessac-high en_US-ljspeech-high en_GB-cori-high en_US-lessac-medium en_US-amy-medium
 cd -
 ```
+
+The voice Mei is not in Piper's own list, so the command above cannot fetch it. It comes from its maker's repository on Hugging Face, at a fixed revision, about 125 MB. Its licence there is GPL-3.0. Leave it out if the person does not want it:
+
+```sh
+cd ~/.local/share/piper/voices
+mei=https://huggingface.co/VINUK/piper-gpl-revamped-voices/resolve/1dfd49923c527223c0eec74e37f23a93833bddf0/en/en_US/mei/high_extened
+curl -fL -O "$mei/en_US-mei-high.onnx" -O "$mei/en_US-mei-high.onnx.json"
+shasum -a 256 -c <<'EOF'
+d44b3ae5448f3032f5aee17bb8c187239133e7865161dc0d8f0d8f852d549832  en_US-mei-high.onnx
+b46f3f2b03e91b0d2a623256959b0c79f4e1bdcdf443f19092778a535e0b7d9a  en_US-mei-high.onnx.json
+EOF
+cd -
+```
+
+Both lines must end with `OK`. If one does not, delete both `en_US-mei-high` files, stop, and tell the person: the files are not the ones that were checked for this plugin.
 
 Check it directly, which should be audible:
 
@@ -188,7 +203,7 @@ It stays silent when the person stops an agent themselves. The status bar item m
 
 **Tell the person** that What reads part of the agent's messages aloud and writes them to the plugin log, and that they can turn it off with **Say what happened**.
 
-To change voice, choose one in the **Voice** setting: Ryan, Lessac, LJSpeech or Cori in high quality, Lessac or Amy in medium quality, or the system voice. The choice applies to this machine only, and to the next alert. To add a voice to the list, see `docs/architecture/guides/change-the-voice.md`.
+To change voice, choose one in the **Voice** setting: Ryan, Lessac, LJSpeech, Cori or Mei in high quality, Lessac or Amy in medium quality, or the system voice. The choice applies to this machine only, and to the next alert. To add a voice to the list, see `docs/architecture/guides/change-the-voice.md`.
 
 ## Updates
 
@@ -213,6 +228,8 @@ After an update, download the voices again. This fetches only the ones that are 
   en_US-ryan-high en_US-lessac-high en_US-ljspeech-high en_GB-cori-high en_US-lessac-medium en_US-amy-medium
 ls ~/.local/share/piper/voices/*.onnx
 ```
+
+Version 0.5.5 added Mei. That command does not fetch it, because Mei is not in Piper's own list. If the person wants Mei, run its download and its check from step 4.
 
 Then verify as in step 6, with the person's chosen voice.
 

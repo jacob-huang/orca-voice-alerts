@@ -18,6 +18,8 @@ The person chooses the voice in the **Voice** setting. The list is fixed in the 
 8. Make a release. (see README.md, Release)
 9. Tell the people who use the plugin to download the new model on their machines.
 
+**A voice that is not in Piper's own list** has no download through `piper.download_voices`. Read decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md) first. Then, in step 4, give the runbook a `curl` command with the repository's revision in the address, and the SHA-256 of both files, as Mei has.
+
 To change the default voice, change `DEFAULT_VOICE` in `src/speaker.ts` and `default` in the manifest.
 
 **Caution:** a machine without the model of the chosen voice uses the system voice. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)

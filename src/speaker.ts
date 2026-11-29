@@ -81,6 +81,8 @@ export const PIPER_VOICES: Record<string, string> = {
   'lessac-high': 'en_US-lessac-high',
   ljspeech: 'en_US-ljspeech-high',
   cori: 'en_GB-cori-high',
+  // Not from Piper's own list: the runbook downloads it from its maker's repository, at a fixed revision.
+  mei: 'en_US-mei-high',
   lessac: 'en_US-lessac-medium',
   amy: 'en_US-amy-medium'
 }
