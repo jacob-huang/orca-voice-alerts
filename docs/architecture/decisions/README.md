@@ -26,7 +26,7 @@ For a new decision, copy an existing record. Give it the next number and the sta
 
 | Number | Title | Status |
 |---|---|---|
-| [0001](0001-local-speech-with-fallback.md) | Speak on the machine with Piper, and fall back to the system voice | Recorded after the fact |
+| [0001](0001-local-speech-with-fallback.md) | Speak on the machine with Piper, and fall back to the system voice | Recorded after the fact, changed by 0018 |
 | [0002](0002-fixed-sentence-format.md) | Use one fixed sentence format, and drop empty parts | Replaced by 0011 |
 | [0003](0003-main-agent-state-wins.md) | The main agent's state wins over subagents | Recorded after the fact, changed by 0012 |
 | [0004](0004-grace-period-and-settle-delay.md) | Wait for a grace period at start and a settle delay for each state | Recorded after the fact |
@@ -39,9 +39,10 @@ For a new decision, copy an existing record. Give it the next number and the sta
 | [0011](0011-short-labelled-sentences.md) | Speak short sentences, with a label on the task | Accepted |
 | [0012](0012-partly-done-and-completed.md) | Say "is partly done" while subagents run, and "completed" when nothing is left | Accepted |
 | [0013](0013-read-the-agents-own-record.md) | Read the Claude agent's own record of its turn | Accepted |
-| [0014](0014-choose-the-voice-from-a-list.md) | Let the person choose the voice from a fixed list | Accepted, added to by 0017 |
+| [0014](0014-choose-the-voice-from-a-list.md) | Let the person choose the voice from a fixed list | Accepted, added to by 0017 and 0018 |
 | [0015](0015-choose-the-sound-output-by-name.md) | Let the person choose the sound output by its name | Replaced by 0016 |
 | [0016](0016-choose-the-sound-output-in-a-panel.md) | Let the person choose the sound output from a list in a panel | Accepted |
-| [0017](0017-take-a-voice-from-outside-pipers-list.md) | Take a voice from outside Piper's own list | Accepted |
+| [0017](0017-take-a-voice-from-outside-pipers-list.md) | Take a voice from outside Piper's own list | Accepted, added to by 0018 |
+| [0018](0018-download-the-chosen-voice.md) | Download the chosen voice when the machine lacks it | Accepted |
 
 Next: [Guides](../guides/add-or-change-an-alert.md)

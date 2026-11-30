@@ -14,6 +14,7 @@ flowchart LR
   system["System voice<br/>backup voice"]
   audio["Speakers"]
   github["GitHub repository<br/>catalog and releases"]
+  hf["Hugging Face<br/>voice files"]
 
   agents -->|"1. status changes"| orca
   orca -->|"2. status events, workspace names"| plugin
@@ -26,10 +27,11 @@ flowchart LR
   person -->|"8. reply"| agents
   person -->|"9. mute, settings"| orca
   github -->|"10. new releases"| orca
+  hf -->|"11. the chosen voice, if the machine lacks it"| plugin
 
   classDef ext fill:#eeeeee,stroke:#666666,color:#000000
   classDef this fill:#cfe3ff,stroke:#1f5fbf,color:#000000
-  class agents,orca,piper,system,audio,github ext
+  class agents,orca,piper,system,audio,github,hf ext
   class plugin this
 ```
 
@@ -47,10 +49,12 @@ The blue box is the plugin. The grey boxes are outside the plugin. The rounded b
 8. **Reply.** The person goes to the agent and replies. The plugin has no part in the reply.
 9. **Mute and settings.** The person mutes the plugin from the status bar, or changes settings in Orca.
 10. **New releases.** Orca gets new versions of the plugin from the GitHub repository, and installs them.
+11. **The chosen voice.** When the machine lacks the files of the chosen Piper voice, the plugin downloads them from Hugging Face. See [Speech pipeline](../3-technical/04-speech-pipeline.md#the-download-of-a-missing-voice).
 
 ## Boundaries
 
-- **Everything except arrow 10 stays on the machine.** The plugin itself sends no data over the network. (code: speaker.ts runnersFor)
+- **Everything except arrows 10 and 11 stays on the machine.** The plugin sends no text and no sound over the network. (code: speaker.ts runnersFor)
+- **Arrow 11 brings files only.** The request holds the address of a voice file, and nothing about the person or the agents. The person can turn it off with the **Download a missing voice** setting. See decision [0018](../decisions/0018-download-the-chosen-voice.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
 - **Orca owns the plugin's life.** Orca starts the plugin, stops it, and gives it settings. The approved capabilities control what Orca gives the plugin. See [Orca integration](../3-technical/02-orca-integration.md).
 - **The plugin also has the person's own access.** It is a [trusted worker](../glossary.md#trusted-worker), so it can read files and start programs. It reads Orca's status store and starts the voices this way. See [Privacy and safety](../2-logical/05-privacy-and-safety.md).
 - **The status store is outside the plugin's control.** It can change in any Orca release. See [Status store](../3-technical/03-status-store.md).

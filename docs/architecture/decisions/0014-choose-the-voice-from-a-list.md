@@ -24,7 +24,7 @@ An Orca setting can show a list only if the manifest names each value. The plugi
 ## Consequences
 
 - The person changes the voice in Settings, on each machine, with no release.
-- A voice that is not installed on a machine falls back to the system voice there. The alert still plays.
+- A voice that is not installed on a machine falls back to the system voice there. The alert still plays. Since decision [0018](0018-download-the-chosen-voice.md), the plugin then downloads the voice.
 - A new voice needs a change in the code and in the manifest, and a release. See [Change the voice](../guides/change-the-voice.md).
 - The setting value never becomes part of a file path. Only the model names in the code do.
 - A new setting makes each machine approve the update.

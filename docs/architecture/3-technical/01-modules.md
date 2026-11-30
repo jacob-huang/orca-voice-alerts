@@ -13,17 +13,19 @@ flowchart TD
   message["src/message.ts<br/>Sentence builder"]
   speaker["src/speaker.ts<br/>Speech queue, Voice backends"]
   outputs["src/outputs.ts<br/>Voice backends"]
+  download["src/download.ts<br/>Voice download"]
   panel["src/panel.tsx<br/>Controls"]
   protocol["src/protocol.ts<br/>types only"]
   transcript["src/transcript.ts<br/>Sentence builder"]
   orcaapi[["orca/worker<br/>types only"]]
-  node[["node:fs, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
+  node[["node:fs, node:fs/promises, node:os, node:path,<br/>node:child_process, node:crypto, node:sqlite"]]
 
   worker --> alerts
   worker --> details
   worker --> describe
   worker --> speaker
   worker --> outputs
+  worker --> download
   worker --> transcript
   worker --> message
   worker --> node
@@ -38,6 +40,7 @@ flowchart TD
   speaker --> node
   outputs --> speaker
   outputs --> node
+  download --> node
   worker -.-> protocol
   panel -.-> protocol
   protocol -.-> outputs
@@ -45,7 +48,7 @@ flowchart TD
 
 Solid arrows import code. Dotted arrows import types only. Test files are not shown. `panel.tsx` imports no code of the plugin: it runs apart from the worker, and talks to it through Orca.
 
-Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts` and `transcript.ts` read files or start processes. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
+Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts`, `transcript.ts` and `download.ts` read files or start processes. Only `download.ts` uses the network, and only it writes files that stay. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
 
 ## The modules
 
@@ -53,7 +56,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 - **Logical parts:** Event intake, Controls, Settings.
 - **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
-- **Job:** connects all other parts to Orca. It registers the event handler, the three commands and the three requests of the panel, and keeps the status bar current: on, muted, voice missing or voice failed. It keeps the chosen sound output in the plugin's own store, and before each sentence it finds the player's target for it. It listens for setting changes, so that the status bar shows a new choice of voice at once.
+- **Job:** connects all other parts to Orca. It registers the event handler, the three commands and the three requests of the panel, and keeps the status bar current: on, muted, voice downloading, voice missing or voice failed. It starts the download of a chosen voice that the machine lacks. It keeps the chosen sound output in the plugin's own store, and before each sentence it finds the player's target for it. It listens for setting changes, so that the status bar shows a new choice of voice at once.
 - **Tests:** `src/worker.test.ts`.
 
 ### `src/alerts.ts`
@@ -95,7 +98,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 ### `src/speaker.ts`
 
 - **Logical parts:** Speech queue, Voice backends.
-- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelFor`, `missingModel`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `lengthScale`, `wordsPerMinute`, `speechEnv`, and the type `SpeechRunner`.
+- **Exports:** `createSpeaker`, `createPiper`, `createMacSay`, `spdSay`, `withFallback`, `runnersFor`, `removeStaleWavs`, `modelName`, `modelFor`, `missingModel`, `PIPER_VOICES`, `DEFAULT_VOICE`, `SYSTEM_VOICE`, `PIPER_BIN`, `VOICES_DIR`, `lengthScale`, `wordsPerMinute`, `speechEnv`, and the type `SpeechRunner`.
 - **Job:** speaks one sentence at a time, through Piper or the backup voice. See [Speech pipeline](04-speech-pipeline.md).
 - **Tests:** `src/speaker.test.ts`, `src/platform.test.ts`.
 
@@ -106,6 +109,14 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 - **Job:** lists the sound outputs of the machine with `pw-dump`, finds the chosen one among them, and gives the next one for the command that steps through them. See [Speech pipeline](04-speech-pipeline.md#the-sound-output).
 - **Note:** only `listOutputs` starts a process. The other functions are pure logic.
 - **Tests:** `src/outputs.test.ts`.
+
+### `src/download.ts`
+
+- **Logical part:** Voice download.
+- **Exports:** `downloadVoice`, `downloadFile`, `createDownloader`, `filesOf`, `megabytes`, `removeStaleParts`, `VOICE_SOURCES`, `DownloadError`, and the types `VoiceFile`, `Source` and `DownloadOptions`.
+- **Job:** downloads the two files of a Piper model into the voices folder, and keeps a file only when its size and its SHA-256 are the checked ones. `VOICE_SOURCES` has the address, the size and the SHA-256 of each file. See [Speech pipeline](04-speech-pipeline.md#the-download-of-a-missing-voice).
+- **Note:** it is the only module that uses the network. It uses the `fetch` of Node.js, so it needs no program and no package. It imports no other module of the plugin.
+- **Tests:** `src/download.test.ts`.
 
 ### `src/panel.tsx`
 
@@ -134,7 +145,8 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 ## Rules for changes
 
 - Keep Orca calls in `worker.ts` and `panel.tsx`. Pass them into other modules as functions, so tests can replace them.
-- Keep process and file access in `details.ts`, `transcript.ts`, `speaker.ts` and `outputs.ts`.
+- Keep process and file access in `details.ts`, `transcript.ts`, `speaker.ts`, `outputs.ts` and `download.ts`.
+- Keep network access in `download.ts`. It must ask only for the files in `VOICE_SOURCES`.
 - Add no build step. Orca [transpiles](../glossary.md#transpile) the TypeScript when it loads `src/worker.ts`. See decision [0010](../decisions/0010-no-build-step.md).
 - The plugin uses only Node.js built-in modules today. A package would need an install step that the repository does not have.
 

@@ -66,7 +66,7 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 ## 4. Install Piper and the voices
 
-The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 570 MB. If the person then chooses one of them, the system voice speaks.
+The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 570 MB. If the person then chooses one of them, the plugin downloads that voice itself, from version 0.5.6. See [Voices that the plugin downloads](#voices-that-the-plugin-downloads).
 
 **Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Its builds (1.31.1 and 1.32.0 seen, and likely others) queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
 
@@ -217,11 +217,22 @@ To update right away, which also shows the approval a held update needs:
 orca plugin update jacob-huang.voice-alerts --json
 ```
 
-### Voices added by a release
+### Voices that the plugin downloads
 
-An update brings only the plugin. It never downloads voices, so a voice that a release adds to the **Voice** setting is missing on every machine installed before it. Version 0.4.0 added Lessac (high), LJSpeech and Cori. Choosing a missing voice makes the system voice speak. From 0.4.1 the status bar then shows **Voice missing** and the log says `voice missing`; in 0.4.0 the only sign is `Piper failed, using the system voice` with `Unable to find voice` in the log.
+From version 0.5.6 the plugin downloads the chosen Piper voice when this machine does not have it. Nothing needs to be run by hand. The person chooses the voice in Settings, and the status bar shows **Voice downloading** and then **Voice on**. The system voice speaks during the download. The log has `downloading the voice <model>` and then `voice downloaded: <model>`.
 
-After an update, download the voices again. This fetches only the ones that are missing, about 115 MB for each high-quality voice:
+- The plugin downloads only the chosen voice, from Hugging Face, 63 to 129 MB. It has the address at a fixed revision, the size and the SHA-256 of each file, and it deletes a file that differs.
+- It downloads nothing on a machine without Piper, and nothing while **Download a missing voice** is off.
+- If the download fails, the status bar shows **Voice missing**. Its tooltip and the log line `voice download failed` say why. The plugin tries again at a later alert, after 10 minutes or more. After a file that was not the checked one, it tries again only when its worker starts again.
+- The update to 0.5.6 waits for approval, because it has a new setting. **Tell the person** that from this version the plugin uses the network to download a chosen voice, and that the setting turns this off.
+
+### Voices added by a release, by hand
+
+Use this on a version before 0.5.6, on a machine that cannot reach Hugging Face from Orca, or while **Download a missing voice** is off.
+
+An update brings only the plugin, so a voice that a release adds to the **Voice** setting is missing on every machine installed before it. Version 0.4.0 added Lessac (high), LJSpeech and Cori. Choosing a missing voice makes the system voice speak. From 0.4.1 the status bar then shows **Voice missing** and the log says `voice missing`; in 0.4.0 the only sign is `Piper failed, using the system voice` with `Unable to find voice` in the log.
+
+Download the voices again. This fetches only the ones that are missing, about 115 MB for each high-quality voice. Piper's downloader takes the newest files of Piper's repository, and that repository retrains voices: on 2026-11-29 its Amy was not the Amy that the plugin downloads. The plugin never replaces a voice that is on the machine.
 
 ```sh
 ~/.local/share/piper/venv/bin/python -m piper.download_voices --download-dir ~/.local/share/piper/voices \
@@ -306,8 +317,9 @@ On `FAIL`, alerts still play, but they leave out What, and the agent type when O
 
 | Symptom | Cause and fix |
 |---|---|
-| Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. `Unable to find voice` after an update means the release added that voice: see [Voices added by a release](#voices-added-by-a-release). |
-| Status bar shows **Voice missing** | The chosen voice is not downloaded on this machine, or its download stopped halfway, so the system voice speaks. The tooltip names the file that is absent. Run the command under [Voices added by a release](#voices-added-by-a-release); the next alert clears the warning. |
+| Log has `Piper failed, using the system voice` and the voice sounds different | Piper or the voice is missing or broken. The log line says which. Repeat step 4 and check the paths. `Unable to find voice` means the chosen voice is not on the machine: see the two rows below. |
+| Status bar shows **Voice missing** | The chosen voice is not on this machine, and the plugin did not download it, so the system voice speaks. The tooltip names the file that is absent, and the reason if a download failed. `orca plugin logs jacob-huang.voice-alerts` has the same reason after `voice download failed`. `Piper is not installed on this machine`: do step 4. `the server answered …`, `fetch failed` or `no data for 60 seconds`: the machine did not reach Hugging Face; the plugin tries again at an alert 10 minutes later or more. `is not the checked file`: the file at the source changed, so do not install it by hand, and tell the person. No reason in the tooltip: **Download a missing voice** is off, or the version is before 0.5.6. To install the voice by hand, see [Voices added by a release, by hand](#voices-added-by-a-release-by-hand); the next alert clears the warning. |
+| Status bar shows **Voice downloading** for many minutes | The download is slow, or it waits for data. A download with no data for 60 seconds stops, and the status bar then shows **Voice missing** with the reason. The folder `~/.local/share/piper/voices` has a hidden file that ends in `.part` while a download runs; `ls -la` shows it grow. |
 | Status bar shows **Voice failed** | Piper and the system voice both failed. Run step 4's check by hand. Mute and unmute to clear it. |
 | No `say:` line after the test phrase, right after removing the development copy | Seen once: real alerts spoke, but the command did not reach the installed copy until its worker restarted. Run `orca plugin restart jacob-huang.voice-alerts --json` and try again. |
 | No `say:` line after the test phrase | The plugin is not running. `orca plugin list --json` shows its `status`: `pending` means it waits for approval, so repeat the install in step 5; `errored` means its worker failed, and `orca plugin logs jacob-huang.voice-alerts` says why. |

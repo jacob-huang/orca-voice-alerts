@@ -7,7 +7,7 @@ Voice Alerts is a plugin for Orca that tells you out loud when a coding agent ne
 - **No lost time.** An agent that waits for an answer or an approval does nothing until you notice. The alert tells you at once.
 - **You know which agent.** Each alert names the agent, the workspace, the machine and the task. This matters when you run many agents, or Orca on several machines.
 - **You know what happened.** The alert says what the agent did, and what is still in progress, in the agent's own words when it can.
-- **It stays on your machine.** Speech is made locally. The plugin sends nothing over the network.
+- **It stays on your machine.** Speech is made locally. No text and no sound leaves the machine. The plugin uses the network only to download a voice that you chose.
 
 ## What you hear
 
@@ -72,6 +72,7 @@ Open Settings → Plugins → Voice Alerts. A change applies to the next alert. 
 | Announce agents on other machines | Off: each machine speaks only for its own agents. On: this machine also speaks for agents that its Orca reaches on other machines. | Off |
 | Say what happened | Adds the What part. It reads part of the agent's message aloud, so anyone near you hears it. | On |
 | Voice | Chooses the voice. See [Voices](#voices). | Ryan (high) |
+| Download a missing voice | Downloads the chosen Piper voice when this machine does not have it. Off, the plugin never uses the network. | On |
 | Speech rate | From -100 (slowest) to 100 (fastest) | 0 |
 | Volume | From 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. | 100 |
 
@@ -87,12 +88,17 @@ To hear the current voice, run **Voice Alerts: Say a test phrase**: click outsid
 | Lessac | High | |
 | LJSpeech | High | |
 | Cori | High | British English |
-| Mei | High | Not from Piper's own list. It has its own download. Its sound is at 32,000 Hz; the other voices are at 22,050 Hz. |
+| Mei | High | Not from Piper's own list. Its sound is at 32,000 Hz; the other voices are at 22,050 Hz. |
 | Lessac | Medium | A smaller download |
 | Amy | Medium | A smaller download |
 | System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |
 
-The choice applies to one machine. A Piper voice must be downloaded on each machine where you choose it. If it is not there, the system voice speaks and the status bar shows **Voice missing**. [RUNBOOK.md](RUNBOOK.md) has the download command.
+The choice applies to one machine. If the chosen Piper voice is not on the machine, the plugin downloads it from Hugging Face. One voice is 63 to 129 MB. The status bar shows **Voice downloading**, and the system voice speaks until the voice is there.
+
+- **Only the chosen voice is downloaded.** A voice that a new release adds comes to a machine when you choose it there.
+- **Only checked files are kept.** The plugin has the size and the SHA-256 of each file, from one fixed revision of its repository. A file that differs is deleted.
+- **A failed download shows Voice missing.** The tooltip of the status bar item says why. The plugin tries again at a later alert, after 10 minutes or more.
+- **You can turn the download off** with **Download a missing voice**. The status bar then shows **Voice missing**, and [RUNBOOK.md](RUNBOOK.md) has the commands to install a voice by hand.
 
 ## Sound output
 
@@ -122,7 +128,8 @@ You reply to an agent as usual: you type, or you use Orca's voice dictation. The
 
 ## Privacy
 
-- All speech is made on the machine. The plugin sends nothing over the network.
+- All speech is made on the machine. No text and no sound is sent over the network.
+- The plugin uses the network for one thing: to download the chosen voice when the machine does not have it. The request holds only the address of the file. Hugging Face, which holds the files, sees the machine's network address and the voice. **Download a missing voice** turns this off.
 - The What part reads one sentence of an agent's message aloud, and anyone near you hears it. **Say what happened** turns it off.
 - The plugin writes each spoken alert to its log, which Orca keeps on the machine.
 - For a tool approval, the plugin speaks only the name of the tool, never its input, such as a command. It drops a message that holds a long string that looks like a key. These are safeguards, not a guarantee: a short password in a message can still be spoken.

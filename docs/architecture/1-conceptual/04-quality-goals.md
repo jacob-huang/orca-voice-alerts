@@ -8,7 +8,7 @@ The code and the history do not rank all the goals. Thus this page gives no over
 
 | Goal | What it means | Evidence |
 |---|---|---|
-| Data stays on the machine | Speech is made on the machine. The plugin sends nothing over the network. | (code: speaker.ts runnersFor) (see README.md, Voice Alerts) |
+| Data stays on the machine | Speech is made on the machine. The plugin sends no text and no sound over the network. It uses the network only to download the files of a chosen voice. | (code: speaker.ts runnersFor; download.ts downloadFile) (see README.md, Voice Alerts) |
 | No silent failure | If speech fails, the person must find out. | (code: worker.ts start onError; speaker.ts withFallback) |
 | No old or wrong news | The plugin does not read out a message from an earlier turn. | (code: describe.ts isFresh; speaker.ts createSpeaker) |
 | No flood of alerts | Short states, repeated states and restored states make no sound. | (code: alerts.ts createAlerts) |
@@ -29,7 +29,7 @@ Each line says which goal wins when two goals disagree.
 
 These two ideas are different. Do not mix them.
 
-1. **Nothing leaves the machine.** This is a design rule. The plugin makes speech locally, and it calls no network service.
+1. **Nothing leaves the machine.** This is a design rule. The plugin makes speech locally, and it calls no speech service on the network. Its one use of the network is the download of a chosen voice: the request holds only the address of the file. See decision [0018](../decisions/0018-download-the-chosen-voice.md).
 2. **People near the speakers hear the alert.** This is a known exposure, and not a fault. The What part reads part of an agent's message aloud. The plugin also writes each spoken sentence to the plugin log.
 
 The **Say what happened** setting (`speakWhat`) is on by default. Thus the second exposure is present unless the person turns it off. (code: orca-plugin.json speakWhat) (see README.md, Voice Alerts)

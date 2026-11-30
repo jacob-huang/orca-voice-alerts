@@ -39,9 +39,10 @@ sequenceDiagram
 |---|---|
 | Piper program | `~/.local/share/piper/venv/bin/piper` |
 | Voice models | `~/.local/share/piper/voices/<model>.onnx` |
+| Part file of a download | `~/.local/share/piper/voices/.<file name>.<random id>.part` |
 | Sound file | `<temporary folder>/voice-alerts-<random id>.wav` |
 
-(code: speaker.ts PIPER_BIN modelFor createPiper) For the install of these files, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
+(code: speaker.ts PIPER_BIN VOICES_DIR modelFor createPiper; download.ts downloadFile) For the install of these files, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
 
 ## The voice
 
@@ -59,12 +60,50 @@ The **Voice** setting chooses the voice. The worker reads it before each sentenc
 | `system` | System voice | The backup voice, with no try of Piper |
 
 - Each voice in the list has one speaker. `en_US-libritts-high` is not in the list, because it has 904 speakers and no one voice. (observed: Piper 1.8.0, 2026-11-23)
-- Mei comes from its maker's repository, not from Piper's list. The runbook downloads it at a fixed revision and checks its files. Its sound file is at 32,000 Hz; those of the other voices are at 22,050 Hz. The player takes the rate from the file, so the plugin passes no option for it. See decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md). (observed: Piper 1.8.0 and `pw-play` on Linux, 2026-11-29)
+- Mei comes from its maker's repository, not from Piper's list. Its sound file is at 32,000 Hz; those of the other voices are at 22,050 Hz. The player takes the rate from the file, so the plugin passes no option for it. See decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md). (observed: Piper 1.8.0 and `pw-play` on Linux, 2026-11-29)
 - A value that is not in the list counts as `ryan`. Thus a bad setting cannot silence alerts, and cannot point to a file outside the voices folder.
-- If the model of the chosen voice is not on the machine, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules). The status bar then shows **Voice missing**, with the missing file in its tooltip, and the log says `voice missing` for each sentence. (code: speaker.ts missingModel; worker.ts start showStatus)
+- If the model of the chosen voice is not on the machine, the worker downloads it. See [The download of a missing voice](#the-download-of-a-missing-voice). Until the voice is there, Piper fails, and the backup voice speaks. See [Fallback rules](#fallback-rules). The log says `voice missing` for each sentence. (code: speaker.ts missingModel; worker.ts start fetchMissing showStatus)
 - A voice needs two files: the model, `<model>.onnx`, and its settings file, `<model>.onnx.json`. A download that stopped halfway can leave one without the other. Piper fails without either, so the plugin calls the voice missing if either is absent. (observed: Piper 1.8.0, 2026-11-23)
-- The plugin checks for the files at start, on unmute, before each sentence, and when a setting changes. It does not watch the folder. Thus after a download the warning clears at the next alert.
+- The plugin checks for the files at start, on unmute, before each sentence, when a setting changes, and when its own download ends. It does not watch the folder. Thus after a download by hand the warning clears at the next alert.
 - The list in `orca-plugin.json` must be the same as the list in the code. A test checks this. (code: speaker.test.ts)
+
+## The download of a missing voice
+
+A release brings only the plugin, not the voices. Thus the worker downloads the chosen voice when the machine lacks it. See decision [0018](../decisions/0018-download-the-chosen-voice.md). (code: worker.ts start fetchMissing; download.ts)
+
+```mermaid
+flowchart TD
+  check["At start, at a setting change, before each sentence"] --> piper{"Is a Piper voice chosen, and is one of its two files absent?"}
+  piper -->|No| none(["No download"])
+  piper -->|Yes| allowed{"Is Download a missing voice on?"}
+  allowed -->|No| missing(["Status bar: Voice missing"])
+  allowed -->|Yes| busy{"Does a download run, or did one fail less than 10 minutes ago?"}
+  busy -->|Yes| wait(["No new download now"])
+  busy -->|No| get["Status bar: Voice downloading<br/>Download each absent file to a part file"]
+  get --> same{"Are the size and the SHA-256 the checked ones?"}
+  same -->|Yes| keep(["Give the file its name<br/>Status bar: Voice on"])
+  same -->|No| drop(["Delete the part file<br/>Status bar: Voice missing, with the reason"])
+```
+
+- **Only the chosen voice is downloaded.** The seven voices of the list are 719 MB together. One voice is 63 to 129 MB.
+- **The sources are fixed in the code.** `VOICE_SOURCES` has, for each model, the address of its folder at one revision, and the size and the SHA-256 of both files. A test checks that it has exactly the models of `PIPER_VOICES`. (code: download.ts VOICE_SOURCES; download.test.ts)
+
+  | Models | Repository on Hugging Face | Revision |
+  |---|---|---|
+  | The six voices from Piper's own list | `rhasspy/piper-voices` | `e7229f7d33a10e145e109b886d661984201ac3c4` |
+  | `en_US-mei-high` | `VINUK/piper-gpl-revamped-voices` | `1dfd49923c527223c0eec74e37f23a93833bddf0` |
+
+- **The revision is fixed because the files change.** Piper's repository retrains voices under the same name. Its revision of 2026-11-28 has another model for `en_US-amy-medium`. The fixed revision is the last one whose six models are the files that were heard for this plugin. (observed: Hugging Face, 2026-11-29)
+- **The settings file comes first.** It is small. Thus a wrong source fails before the big download starts.
+- **A file gets its name only after the checks.** The data goes to a part file with a random name, in the voices folder. A file with the name of a voice is thus always whole. A part file is removed when its download ends, also after an error.
+- **A file that is there is never replaced.** The worker downloads only the files that are absent. A voice that the person installed stays as it is.
+- **A download stops** when it gets more bytes than the checked size, when no data comes for 60 seconds, and when the worker stops.
+- **An alert never waits.** The backup voice speaks while the download runs. One download runs at a time. If the person chooses another missing voice meanwhile, its download starts when the first one ends.
+- **Mute does not stop a download.** The voice is then there when the person unmutes. The status bar still shows **Voice muted**.
+- **A failed download is tried again** at a later sentence or setting change, 10 minutes later or more. No timer starts a download. After a file that is not the checked one, the worker does not try again until it starts again. The same applies on a machine without Piper. (code: worker.ts DOWNLOAD_RETRY_MS; download.ts DownloadError)
+- **The request holds the address only.** The plugin adds no header and no cookie. Hugging Face redirects the model file to its file servers, and `fetch` follows. The checks apply to what arrives, from any server.
+- **A killed worker can leave a part file.** `activate` calls `removeStaleParts` at each start. It removes part files of this user that are more than 10 minutes old. A download that runs writes more often than that. (code: download.ts removeStaleParts STALE_PART_MS)
+- **Seen on one Linux machine:** the worker downloaded `en_US-amy-medium` in about one second, and the files were the same as those from Piper's downloader. All seven models came down with the checked sizes and SHA-256 values. (observed: Orca 1.4.282, Node.js 24.22.3, 2026-11-29) Not run on macOS.
 
 ## The queue
 

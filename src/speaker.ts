@@ -73,15 +73,16 @@ export function createSpdSay(bin = 'spd-say'): SpeechRunner {
 export const spdSay: SpeechRunner = createSpdSay()
 
 const PIPER_HOME = join(homedir(), '.local/share/piper')
-const PIPER_BIN = join(PIPER_HOME, 'venv/bin/piper')
+export const PIPER_BIN = join(PIPER_HOME, 'venv/bin/piper')
+export const VOICES_DIR = join(PIPER_HOME, 'voices')
 
-/** The Piper voices a person can choose, by the key of the Voice setting. The runbook installs these models. */
+/** The Piper voices a person can choose, by the key of the Voice setting. `download.ts` has the source of each model. */
 export const PIPER_VOICES: Record<string, string> = {
   ryan: 'en_US-ryan-high',
   'lessac-high': 'en_US-lessac-high',
   ljspeech: 'en_US-ljspeech-high',
   cori: 'en_GB-cori-high',
-  // Not from Piper's own list: the runbook downloads it from its maker's repository, at a fixed revision.
+  // Not from Piper's own list: it comes from its maker's repository.
   mei: 'en_US-mei-high',
   lessac: 'en_US-lessac-medium',
   amy: 'en_US-amy-medium'
@@ -90,11 +91,16 @@ export const DEFAULT_VOICE = 'ryan'
 /** The key that chooses the system voice, with no Piper at all. */
 export const SYSTEM_VOICE = 'system'
 
-/** The model file of a voice. A name that is not in the list counts as the default, so a bad setting cannot silence alerts. */
-export function modelFor(name: string | undefined, dir = join(PIPER_HOME, 'voices')): string {
+/** The model of a voice. A name that is not in the list counts as the default, so a bad setting cannot silence alerts. */
+export function modelName(name: string | undefined): string {
   // An own key only: a name such as "toString" must not find something on the object's prototype.
   const known = name !== undefined && Object.hasOwn(PIPER_VOICES, name)
-  return join(dir, `${PIPER_VOICES[known ? name : DEFAULT_VOICE]}.onnx`)
+  return PIPER_VOICES[known ? name : DEFAULT_VOICE]
+}
+
+/** The model file of a voice. */
+export function modelFor(name: string | undefined, dir = VOICES_DIR): string {
+  return join(dir, `${modelName(name)}.onnx`)
 }
 
 /**

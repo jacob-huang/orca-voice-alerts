@@ -16,7 +16,7 @@ The person heard five candidates on one machine, and chose Mei.
 
 - The list of the **Voice** setting gets a seventh Piper voice: Mei, with the key `mei` and the model `en_US-mei-high`.
 - Mei comes from the repository `VINUK/piper-gpl-revamped-voices` on Hugging Face. The plugin does not hold the model, and a release does not ship it.
-- The runbook downloads the model at one fixed revision of that repository, and checks the SHA-256 of the model and of its settings file. If a check fails, the install stops.
+- The runbook downloads the model at one fixed revision of that repository, and checks the SHA-256 of the model and of its settings file. If a check fails, the install stops. Since decision [0018](0018-download-the-chosen-voice.md), the plugin does the same download and the same checks itself.
 - The rules of decision 0014 stay: a fixed list, a short key that never becomes part of a file path, Ryan as the default, and the system voice when the model is not on the machine.
 - A voice from outside Piper's list must have one speaker, as the plugin passes no speaker number.
 

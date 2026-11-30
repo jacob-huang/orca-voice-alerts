@@ -17,7 +17,7 @@ Level 3, technical. This page tells what the plugin declares to Orca, which Orca
 | `contributes.commands` | `voice-alerts.toggle-mute`, `voice-alerts.test`, `voice-alerts.next-output` | The three commands in Orca's command palette. |
 | `contributes.statusBarItems` | `status` | The status bar item. It runs `voice-alerts.toggle-mute` when clicked. |
 | `contributes.panels` | `sound`, shown as Voice Alerts | The panel in Orca's right sidebar, with the list of sound outputs. Its entry is `src/panel.tsx`, and Orca draws it with its own controls (`ui: components`). |
-| `contributes.settings` | 16 settings | See [Settings](05-settings.md). |
+| `contributes.settings` | 17 settings | See [Settings](05-settings.md). |
 | `capabilities` | `agent:read`, `workspace:read`, `settings:own`, `storage:own` | The access that the person approves. `storage:own` is the plugin's own store, which keeps the chosen sound output. |
 
 An update that asks for more access waits for the person to approve it. More access means a new capability, command, status bar item or setting, or a higher execution level. (observed: Orca 1.4.261, 2026-11-17) (see RUNBOOK.md, Updates)
@@ -30,16 +30,17 @@ sequenceDiagram
   participant W as worker.ts
 
   O->>W: activate(orca)
-  W->>W: removeStaleWavs()
+  W->>W: removeStaleWavs(), removeStaleParts()
   W->>W: runnersFor(platform), withFallback()
   W->>W: start(orca, runner)
   W->>O: events.on("agent.status.changed")
   W->>O: commands.register (3 commands)
   W->>O: panels.handle (3 requests)
   W->>O: settings.get, then statusBar.update
+  W->>W: download the chosen voice, if the machine lacks it
   Note over O,W: The worker now handles events and commands
   O->>W: deactivate()
-  W->>W: cancel timers, stop speech
+  W->>W: cancel timers, stop speech, stop a download
 ```
 
 `start` returns a stop function, and `deactivate` calls it. (code: worker.ts start deactivate)
@@ -60,8 +61,8 @@ These are all the calls that the worker makes. (code: worker.ts start)
 | `orca.panels.post("output.changed")` | When the chosen sound output changed | Tells each open panel the new choice. |
 | `orca.storage.get("output")` | Before each sentence, and for each request of the panel | Reads the chosen sound output. |
 | `orca.storage.set("output")`, `orca.storage.delete("output")` | When the person chooses an output in the panel, or runs the next-output command | Keeps the choice, or removes it for the system's output. |
-| `orca.settings.onDidChange` | At start | Hears each change of a setting, also one that the person makes in Settings. The worker then shows the new state in the status bar. |
-| `orca.host.call("statusBar.update")` | At start, on mute, on the first speech failure, and before a sentence or after a setting change when the state changed | Shows **Voice on**, **Voice muted**, **Voice missing** or **Voice failed**. |
+| `orca.settings.onDidChange` | At start | Hears each change of a setting, also one that the person makes in Settings. The worker then shows the new state in the status bar, and downloads a chosen voice that the machine lacks. |
+| `orca.host.call("statusBar.update")` | At start, on mute, on the first speech failure, and before a sentence, after a setting change or after a download when the state changed | Shows **Voice on**, **Voice muted**, **Voice downloading**, **Voice missing** or **Voice failed**. |
 | `orca.host.call("workspace.list")` | Before each alert that has a workspace id | Finds the workspace name and its host. |
 | `orca.host.call("agents.list")` | Before each alert whose event has a terminal id or a session id | Finds the agent type and the title of a dispatched task. |
 | `orca.api` | Before each `agents.list` call | Tells if the call can name a workspace. |
@@ -80,6 +81,12 @@ The type `AgentStatusEvent` in `alerts.ts` lists only these fields. Orca's own t
 A folder's row in the workspace list has the event's `workspaceId` as its id. A worktree's row has the event's `workspaceListId`, and its name there is the branch, such as `main`. Thus the worker takes the name from a row only when the row's id is the `workspaceId`, and otherwise from the folder in the `workspaceId`. It takes the host from the row with either id. (code: worker.ts start workspaceOf) (observed: Orca 1.4.272, 2026-11-23)
 
 The row's `hostId` is `local`, `ssh:` and an id, or `runtime:` and an id. Orca gives plugins no name for a remote host. Thus the worker speaks this machine's name for `local`, and "another machine" for all other hosts. This machine's name is the `computerAlias` setting when it has one and `machineName` is `alias`, and the host name if not. A workspace with no row counts as on this machine. The remote case is tested with stand-in data only. No remote workspace was in the list when this was written.
+
+## The network
+
+Orca has no capability for the network. A [trusted worker](../glossary.md#trusted-worker) can use it with the access of the person's user account. The worker uses it only for the download of a chosen voice, with the `fetch` of the Node.js that runs the worker. (code: download.ts downloadFile) (observed: Orca 1.4.282, Node.js 24.22.3 in its plugin host, 2026-11-29)
+
+The release that added the download also added a setting. Thus each machine asked the person to approve that update. See decision [0018](../decisions/0018-download-the-chosen-voice.md).
 
 ## The reduced environment
 

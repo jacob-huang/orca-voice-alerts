@@ -240,6 +240,140 @@ test('a chosen voice that is not downloaded shows Voice missing, until it is the
   assert.deepEqual(shown(), ['Voice missing', 'Voice muted', 'Voice missing', 'Voice on'])
 })
 
+/** Stands in for the download: each one waits until the test ends it. */
+const downloads = () => {
+  const started: { model: string; signal: AbortSignal; ok: () => void; fail: (error: Error) => void }[] = []
+  const download = (model: string, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => void started.push({ model, signal, ok: resolve, fail: reject }))
+  return { started, download }
+}
+
+test('a chosen voice that this machine lacks is downloaded, and the status bar shows it until the voice is there', async () => {
+  const runner = silent()
+  let missing: string | null = 'en_US-mei-high.onnx'
+  const { started, download } = downloads()
+  const { worker, host } = await mountWith(runner, { voice: 'mei' }, { missingModel: () => missing, download })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const shown = () => host.callsOf('statusBar.update').map((call: { text: string }) => call.text)
+  await settle()
+  assert.deepEqual(started.map((entry) => entry.model), ['en_US-mei-high'])
+  assert.deepEqual(shown(), ['Voice downloading'])
+  assert.match(host.callsOf('statusBar.update')[0].tooltip, /en_US-mei-high, about 129 MB/)
+  assert.ok(worker.logs.includes('downloading the voice en_US-mei-high'))
+
+  // An alert during the download is still spoken, and starts no second download.
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(runner.said.length, 1)
+  assert.ok(worker.logs.includes('voice missing: en_US-mei-high.onnx is being downloaded, so the system voice speaks'))
+  assert.equal(started.length, 1)
+
+  missing = null
+  started[0].ok()
+  await settle()
+  assert.ok(worker.logs.includes('voice downloaded: en_US-mei-high'))
+  assert.deepEqual(shown(), ['Voice downloading', 'Voice on'])
+  assert.deepEqual(worker.refusals, [])
+})
+
+test('a download that failed shows Voice missing with the reason, and is tried again after the wait; a final failure is not', async () => {
+  const { DownloadError } = await import('./download')
+  const runner = silent()
+  const { started, download } = downloads()
+  const { worker, host } = await mountWith(runner, { voice: 'cori' }, { missingModel: () => 'en_GB-cori-high.onnx', download, downloadRetryMs: 40 })
+  const settle = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
+  const shown = () => host.callsOf('statusBar.update').map((call: { text: string }) => call.text)
+  await settle()
+  started[0].fail(new DownloadError('the server answered 503'))
+  await settle()
+  assert.deepEqual(shown(), ['Voice downloading', 'Voice missing'])
+  assert.match(host.callsOf('statusBar.update')[1].tooltip, /could not be downloaded: the server answered 503/)
+  assert.ok(worker.logs.includes('voice download failed: en_GB-cori-high: the server answered 503'))
+
+  // Before the wait is over, an alert does not ask again.
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(started.length, 1)
+  await settle(50)
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(started.length, 2)
+  assert.deepEqual(shown(), ['Voice downloading', 'Voice missing', 'Voice downloading'])
+
+  // A file that is not the checked one is the same at each try.
+  started[1].fail(new DownloadError('en_GB-cori-high.onnx is not the checked file, so it is not kept', true))
+  await settle(50)
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(started.length, 2)
+  assert.equal(runner.said.length, 3)
+  assert.deepEqual(shown(), ['Voice downloading', 'Voice missing', 'Voice downloading', 'Voice missing'])
+})
+
+test('nothing is downloaded with the setting off, for the system voice, or for a voice that is there', async () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const off = downloads()
+  const first = await mountWith(silent(), { voice: 'mei', downloadVoices: false }, { missingModel: () => 'en_US-mei-high.onnx', download: off.download })
+  await first.worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(off.started.length, 0)
+  assert.deepEqual(first.host.callsOf('statusBar.update').map((call: { text: string }) => call.text), ['Voice missing'])
+  assert.match(first.host.callsOf('statusBar.update')[0].tooltip, /is not downloaded on this machine/)
+
+  const system = downloads()
+  const second = await mountWith(silent(), { voice: 'system' }, { missingModel: (name) => (name === 'system' ? null : 'x.onnx'), download: system.download })
+  await second.worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(system.started.length, 0)
+
+  const here = downloads()
+  const third = await mountWith(silent(), { voice: 'ryan' }, { download: here.download })
+  await third.worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(here.started.length, 0)
+})
+
+test('a voice chosen in Settings is downloaded at once, one at a time, also while muted; a stop of the worker stops the download', async () => {
+  const runner = silent()
+  const there = new Set(['ryan'])
+  const { started, download } = downloads()
+  const host = mockHost({ capabilities, settings: { voice: 'ryan', muted: true }, results: { 'workspace.list': { workspaces: [], truncated: false }, 'agents.list': { agents: [] } } })
+  let orca: Parameters<typeof start>[0] | undefined
+  let stop: (() => void) | undefined
+  const module = {
+    default: (api: Parameters<typeof start>[0]) => {
+      orca = api
+      stop = start(api, runner, { hostName: 'devbox1', turnRecord: async () => null, missingModel: (name) => (there.has(name ?? 'ryan') ? null : `${name}.onnx`), download })
+    }
+  }
+  const worker = await mountWorker(module, { host, events: ['agent.status.changed'], commands: COMMANDS })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+  await settle()
+  assert.equal(started.length, 0)
+  await orca!.settings.set('voice', 'mei')
+  await settle()
+  assert.deepEqual(started.map((entry) => entry.model), ['en_US-mei-high'])
+  // Muted stays what the status bar shows.
+  assert.deepEqual(host.callsOf('statusBar.update').map((call: { text: string }) => call.text), ['Voice muted'])
+
+  // Another voice, chosen during the download, waits for its turn.
+  await orca!.settings.set('voice', 'cori')
+  await settle()
+  assert.equal(started.length, 1)
+  there.add('mei')
+  started[0].ok()
+  await settle()
+  assert.deepEqual(started.map((entry) => entry.model), ['en_US-mei-high', 'en_GB-cori-high'])
+
+  assert.equal(started[1].signal.aborted, false)
+  stop!()
+  assert.equal(started[1].signal.aborted, true)
+  started[1].fail(new Error('the download was stopped'))
+  await settle()
+  assert.equal(started.length, 2)
+  assert.ok(!worker.logs.some((line: string) => line.startsWith('voice download failed')))
+})
+
 test('choosing another voice in Settings updates the status bar at once, with no alert', async () => {
   const runner = silent()
   const here = new Set(['ryan'])

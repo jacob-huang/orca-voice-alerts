@@ -177,6 +177,13 @@
         "default": "ryan"
       },
       {
+        "key": "downloadVoices",
+        "title": "Download a missing voice",
+        "description": "When the chosen Piper voice is not on this machine, the plugin downloads it from Hugging Face (63 to 129 MB) and checks the files. The system voice speaks until it is there. Off: the plugin never uses the network.",
+        "type": "boolean",
+        "default": true
+      },
+      {
         "key": "rate",
         "title": "Speech rate",
         "description": "From -100 (slowest) to 100 (fastest).",

@@ -5,16 +5,21 @@ import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from 
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
 import { aliasLabel, hostLabel } from './message'
+import { DownloadError, createDownloader, megabytes, removeStaleParts } from './download'
 import { asOutput, findOutput, listOutputs, nextOutput, type Output } from './outputs'
 import type { OutputState } from './protocol'
 import { readTurnRecord, type TurnRecord } from './transcript'
-import { SYSTEM_VOICE, createSpeaker, missingModel as missingOnDisk, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
+import { PIPER_BIN, SYSTEM_VOICE, VOICES_DIR, createSpeaker, missingModel as missingOnDisk, modelName, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
   turnRecord?: (sessionId: string, transcriptPath?: string) => Promise<TurnRecord | null>
   /** The model file that the chosen voice lacks on this machine, or null. Tests set it, to stay off the disk. */
   missingModel?: (name: string | undefined) => string | null
+  /** Downloads the files that a model lacks on this machine. Absent, nothing is downloaded, so tests stay off the network. */
+  download?: (model: string, signal: AbortSignal) => Promise<void>
+  /** How long a failed download waits before the next try. */
+  downloadRetryMs?: number
   /** Lists the sound outputs of this machine. Null where the player cannot choose one. Tests set it, to stay off PipeWire. */
   outputs?: (() => Promise<Output[]>) | null
   /** This machine's name, which tests set. */
@@ -27,6 +32,8 @@ type StartOptions = {
 const STATUS_ITEM = 'status'
 /** The key of the chosen sound output in the plugin's own store. */
 const OUTPUT_KEY = 'output'
+// A machine with no network asks at most this often, and only when an alert or a setting gives a reason.
+const DOWNLOAD_RETRY_MS = 10 * 60_000
 
 export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartOptions = {}) {
   const readSettings = async () => (await orca.host.call('settings.get')).settings
@@ -99,6 +106,14 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     return state
   }
 
+  // The model that is downloaded now. One download runs at a time.
+  let fetching: string | null = null
+  // The last failed download of each model, so that a machine with no network does not ask at every alert.
+  const failures = new Map<string, { reason: string; at: number; final: boolean }>()
+  const stopping = new AbortController()
+  const retryMs = options.downloadRetryMs ?? DOWNLOAD_RETRY_MS
+  const downloads = (settings: Settings) => options.download !== undefined && settings.downloadVoices !== false
+
   // What the status bar shows now, so that a phrase changes it only when the state changed.
   // It is kept only once Orca took the update, so an update that failed is tried again.
   let shown: string | undefined
@@ -106,23 +121,36 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     const muted = settings.muted === true
     // Muted comes first: the item is the mute switch, and nothing speaks to make the voice matter.
     const missing = muted ? null : missingModel(voiceName(settings))
-    const state = muted ? 'muted' : missing ? `missing ${missing}` : 'on'
+    const model = missing ? modelName(voiceName(settings)) : null
+    const downloading = model !== null && fetching === model
+    const failure = model && !downloading && downloads(settings) ? failures.get(model) : undefined
+    const state = muted ? 'muted' : !missing ? 'on' : downloading ? `downloading ${model}` : `missing ${missing} ${failure?.reason ?? ''}`
     if (state === shown) return
+    const tail = 'RUNBOOK.md has the download command. Press to mute.'
     await orca.host.call(
       'statusBar.update',
-      missing
+      downloading
         ? {
             id: STATUS_ITEM,
-            text: 'Voice missing',
-            tone: 'warning',
-            tooltip: `Voice Alerts: the chosen voice (${missing}) is not downloaded on this machine, so the system voice speaks. RUNBOOK.md has the download command. Press to mute.`
+            text: 'Voice downloading',
+            tone: 'neutral',
+            tooltip: `Voice Alerts: downloading the chosen voice (${model}, about ${megabytes(model)} MB). The system voice speaks until it is there. Press to mute.`
           }
-        : {
-            id: STATUS_ITEM,
-            text: muted ? 'Voice muted' : 'Voice on',
-            tone: muted ? 'warning' : 'neutral',
-            tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
-          }
+        : missing
+          ? {
+              id: STATUS_ITEM,
+              text: 'Voice missing',
+              tone: 'warning',
+              tooltip: failure
+                ? `Voice Alerts: the chosen voice (${missing}) could not be downloaded: ${failure.reason}. The system voice speaks. ${tail}`
+                : `Voice Alerts: the chosen voice (${missing}) is not downloaded on this machine, so the system voice speaks. ${tail}`
+            }
+          : {
+              id: STATUS_ITEM,
+              text: muted ? 'Voice muted' : 'Voice on',
+              tone: muted ? 'warning' : 'neutral',
+              tooltip: muted ? 'Voice Alerts: press to unmute' : 'Voice Alerts: press to mute and stop speaking'
+            }
     )
     shown = state
   }
@@ -133,14 +161,52 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   const showStatus = (settings: Settings) => inTurn(() => applyStatus(settings))
 
   let reportedFailure = false
+
+  /**
+   * Starts the download of the chosen voice when this machine lacks it, and returns at once.
+   * Mute does not stop it: the voice is then there when the person unmutes.
+   */
+  const fetchMissing = (settings: Settings): void => {
+    const download = options.download
+    if (!download || !downloads(settings) || fetching || stopping.signal.aborted) return
+    const name = voiceName(settings)
+    if (!missingModel(name)) return
+    const model = modelName(name)
+    const failure = failures.get(model)
+    if (failure && (failure.final || Date.now() - failure.at < retryMs)) return
+    fetching = model
+    orca.log(`downloading the voice ${model}`)
+    void download(model, stopping.signal)
+      .then(
+        () => {
+          failures.delete(model)
+          orca.log(`voice downloaded: ${model}`)
+        },
+        (error) => {
+          const reason = error instanceof Error ? error.message : String(error)
+          failures.set(model, { reason, at: Date.now(), final: error instanceof DownloadError && error.final })
+          if (!stopping.signal.aborted) orca.log(`voice download failed: ${model}: ${reason}`)
+        }
+      )
+      .then(async () => {
+        fetching = null
+        if (stopping.signal.aborted) return
+        const now = await readSettings()
+        // The person can have chosen another voice during the download.
+        fetchMissing(now)
+        if (!reportedFailure) await showStatus(now)
+      })
+      .catch(() => {})
+  }
   const speaker = createSpeaker({
     runner,
     voice: async () => {
       const settings = await readSettings()
       const name = voiceName(settings)
       const missing = missingModel(name)
+      fetchMissing(settings)
       // Every time, unlike the Piper failure it causes: this line names the fix, and alerts are few.
-      if (missing) orca.log(`voice missing: ${missing} is not downloaded on this machine, so the system voice speaks`)
+      if (missing) orca.log(`voice missing: ${missing} is ${fetching === modelName(name) ? 'being downloaded' : 'not downloaded on this machine'}, so the system voice speaks`)
       // Voice failed stays until mute and unmute clear it. A status bar that fails must not cost the phrase.
       if (!reportedFailure) await showStatus(settings).catch(() => {})
       return { rate: Number(settings.rate ?? 0), volume: Number(settings.volume ?? 100), name, device: await targetOf(settings) }
@@ -160,9 +226,11 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   // The person can choose another voice in Settings, or one that is not on this machine.
   // The status bar shows that at once, and does not wait for the next alert.
   const watching = orca.settings.onDidChange(() => {
-    if (reportedFailure) return
     void readSettings()
-      .then(showStatus)
+      .then((settings) => {
+        fetchMissing(settings)
+        if (!reportedFailure) return showStatus(settings)
+      })
       .catch(() => {})
   })
 
@@ -294,10 +362,14 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   })
 
   void readSettings()
-    .then(showStatus)
+    .then((settings) => {
+      fetchMissing(settings)
+      return showStatus(settings)
+    })
     .catch((error) => orca.log(`could not read settings: ${String(error)}`))
 
   return () => {
+    stopping.abort()
     watching.dispose()
     alerts.dispose()
     speaker.stop()
@@ -309,6 +381,8 @@ let stop: (() => void) | undefined
 export default function activate(orca: OrcaWorkerApi): void {
   const removed = removeStaleWavs()
   if (removed) orca.log(`removed ${removed} leftover speech file(s)`)
+  const parts = removeStaleParts(VOICES_DIR)
+  if (parts) orca.log(`removed ${parts} leftover download file(s)`)
   let warned = false
   const { primary, backup } = runnersFor(process.platform)
   const runner = withFallback(primary, backup, (error) => {
@@ -316,7 +390,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!warned) orca.log(`Piper failed, using the system voice: ${error.message}`)
     warned = true
   })
-  stop = start(orca, runner)
+  stop = start(orca, runner, { download: createDownloader(VOICES_DIR, PIPER_BIN) })
 }
 
 export function deactivate(): void {

@@ -1,6 +1,6 @@
 # Privacy and safety
 
-Level 2, logical system. This page tells what the plugin reads, speaks and writes, and the safeguards on agent text.
+Level 2, logical system. This page tells what the plugin reads, speaks, writes and sends, and the safeguards on agent text and on downloads.
 
 These are safeguards, not a guarantee. The plugin can still speak something sensitive. (see README.md, Voice Alerts)
 
@@ -37,6 +37,20 @@ Only the sentence. The What part can hold part of an agent's message or question
 | The plugin log | Each spoken sentence, after `say:` | Includes What when it is on. |
 | The plugin log | Errors | Some error texts can include file paths. |
 | A temporary folder | One sound file for each Piper sentence | Removed when the sentence ends. |
+| The voices folder, `~/.local/share/piper/voices` | The two files of a voice that the plugin downloaded | During the download, a hidden part file. It is removed when the download ends. |
+
+## What the plugin sends over the network
+
+The plugin uses the network for one thing: the download of the chosen Piper voice, when the machine lacks it. (code: download.ts downloadFile; worker.ts start fetchMissing)
+
+| To | What | Notes |
+|---|---|---|
+| `huggingface.co`, and the file servers that it redirects to | A request for each missing file of the chosen voice | The request holds the address of the file. The plugin adds no header and no cookie. |
+
+- **No text and no sound is sent.** No sentence, no agent message, no name of a workspace or a machine.
+- **The servers see the machine's network address, and the voice.** Every download on the internet shows this much.
+- **The person can turn it off,** with the **Download a missing voice** setting. The plugin then makes no request at all.
+- **Nothing is sent on a machine that has the chosen voice,** or that has the system voice as its choice.
 
 ## Safeguards on agent text
 
@@ -69,13 +83,27 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 | Time limit | Each process stops after 5 minutes. | `speaker.ts SPEAK_TIMEOUT_MS` |
 | No telemetry from Piper | Piper starts with `ORT_DISABLE_TELEMETRY=1`. Without it, onnxruntime (1.31.1 and 1.32.0 seen) queues a Microsoft telemetry event on each run, with a device id, the program's path, the CPU and the OS. | `speaker.ts piperEnv` |
 
+## Safeguards on downloads
+
+| Safeguard | Effect | Code |
+|---|---|---|
+| Fixed sources | Each model has its address in the code, at one fixed revision of its repository. No setting and no agent text becomes part of an address. | `download.ts VOICE_SOURCES filesOf` |
+| Checked files | The code has the size and the SHA-256 of each file. A file that differs is deleted, also when a redirect led to another server. | `download.ts downloadFile` |
+| Size limit | A download stops when it gets more bytes than the checked size. A wrong source cannot fill the disk. | `download.ts downloadFile` |
+| Whole files only | The data goes to a part file with a random name. The file gets the voice's name only after the checks. | `download.ts downloadFile` |
+| No replacement | A file that is on the machine is never downloaded again, and never written over. | `download.ts downloadVoice` |
+| Only into the voices folder | The file name comes from the model name in the code, never from the server. | `download.ts filesOf` |
+| Time limit | A download with no data for 60 seconds stops. | `download.ts STALL_MS` |
+| Only with Piper | A machine without Piper downloads nothing. | `download.ts createDownloader` |
+
 ## Known gaps
 
 - The secret check finds long key-like strings only. A short password in a message can still be spoken.
 - The pane title, the workspace name, the host name and the computer alias are spoken without a secret check.
 - A subagent that died without a `finished` mark is still counted as running.
 - The log keeps the spoken sentences. Other people with access to the log can read them.
+- The checks show that a voice file is the one that was heard for the release. They do not show that its maker is honest. Piper loads the model with onnxruntime.
 
-For the reasons, see the decision record [0008](../decisions/0008-never-read-tool-input.md).
+For the reasons, see the decision records [0008](../decisions/0008-never-read-tool-input.md) and [0018](../decisions/0018-download-the-chosen-voice.md).
 
 Next: [Level 3, modules](../3-technical/01-modules.md)

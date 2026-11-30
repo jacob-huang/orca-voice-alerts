@@ -2,7 +2,7 @@
 
 For feature developers. This guide has two procedures: add a Piper voice to the list, and add a new speech backend.
 
-Read first: [Speech pipeline](../3-technical/04-speech-pipeline.md), and decisions [0001](../decisions/0001-local-speech-with-fallback.md) and [0007](../decisions/0007-one-phrase-at-a-time.md).
+Read first: [Speech pipeline](../3-technical/04-speech-pipeline.md), and decisions [0001](../decisions/0001-local-speech-with-fallback.md), [0007](../decisions/0007-one-phrase-at-a-time.md) and [0018](../decisions/0018-download-the-chosen-voice.md).
 
 ## Add a Piper voice to the list
 
@@ -11,18 +11,21 @@ The person chooses the voice in the **Voice** setting. The list is fixed in the 
 1. Choose a Piper voice, and download it on your machine. For the download command, see [RUNBOOK.md, 4. Install Piper and the voices](../../../RUNBOOK.md#4-install-piper-and-the-voices).
 2. Add a short key and the model name to `PIPER_VOICES` in `src/speaker.ts`.
 3. Add the key to `enum`, and its name to `enumLabels`, in the `voice` setting in `orca-plugin.json`. Keep the order of `PIPER_VOICES`, with `system` last.
-4. Add the model to the download command in `RUNBOOK.md` step 4, so that new machines get it.
-5. Add the voice to the table in [Speech pipeline](../3-technical/04-speech-pipeline.md#the-voice), and to the `voice` row in [Settings](../3-technical/05-settings.md).
-6. Run `orca plugin test .`. A test checks that the manifest and the code have the same list.
-7. Load the folder, choose the voice in Settings, run **Voice Alerts: Say a test phrase**, and listen.
-8. Make a release. (see README.md, Release)
-9. Tell the people who use the plugin to download the new model on their machines.
+4. Add the model to `VOICE_SOURCES` in `src/download.ts`, so that the plugin can download it. Give the address of its folder at one fixed revision of the repository, never at a branch such as `main`. Give the size in bytes and the SHA-256 of the model and of its settings file. Take them from the files that you listened to: `stat` and `shasum -a 256`.
+5. Add the model to the download command in `RUNBOOK.md` step 4, for machines where the download is off.
+6. Add the voice to the table in [Speech pipeline](../3-technical/04-speech-pipeline.md#the-voice), and to the `voice` row in [Settings](../3-technical/05-settings.md).
+7. Run `orca plugin test .`. One test checks that the manifest and the code have the same list. One checks that each voice has a source.
+8. Move the two files of the voice out of `~/.local/share/piper/voices`. Load the folder, and choose the voice in Settings. The log must show `voice downloaded`. Compare the new files with the ones that you moved.
+9. Run **Voice Alerts: Say a test phrase**, and listen.
+10. Make a release. (see README.md, Release) Each machine downloads the voice when its person chooses it.
 
-**A voice that is not in Piper's own list** has no download through `piper.download_voices`. Read decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md) first. Then, in step 4, give the runbook a `curl` command with the repository's revision in the address, and the SHA-256 of both files, as Mei has.
+**A voice that is not in Piper's own list** has no download through `piper.download_voices`. Read decision [0017](../decisions/0017-take-a-voice-from-outside-pipers-list.md) first. Then, in step 5, give the runbook a `curl` command with the repository's revision in the address, and the SHA-256 of both files, as Mei has.
+
+**A newer model of a voice that is in the list** needs a new revision, new sizes and new SHA-256 values in `VOICE_SOURCES`. Machines that have the old files keep them, because the plugin never replaces a file.
 
 To change the default voice, change `DEFAULT_VOICE` in `src/speaker.ts` and `default` in the manifest.
 
-**Caution:** a machine without the model of the chosen voice uses the system voice. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)
+**Caution:** a machine without the model of the chosen voice uses the system voice until the download ends, or always if the download is off. Its log then shows `Piper failed, using the system voice`. The alert still plays, but it sounds different. (code: worker.ts activate)
 
 ## Add a speech backend
 
@@ -49,4 +52,5 @@ A speech backend is a new program that turns text into sound.
 - A cancel must not use the backup voice. Mute must stay silent.
 - Delete each temporary sound file when its sentence ends, also after an error.
 - Add the program's install steps to `RUNBOOK.md`.
+- Ask the network only for the voice files in `VOICE_SOURCES`. Send no text and no sound.
 - Update [Speech pipeline](../3-technical/04-speech-pipeline.md) in the same commit.

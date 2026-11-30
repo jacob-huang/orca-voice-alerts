@@ -20,14 +20,17 @@ flowchart TD
 | Failure | The person gets | Log line |
 |---|---|---|
 | Piper, its voice model, or the player fails | The same sentence in the system voice | `Piper failed, using the system voice: <error>`, once only |
-| The chosen Piper voice is not downloaded on this machine, or only half of it is | The same sentence in the system voice, and **Voice missing** in the status bar until the voice is there or another is chosen | `voice missing: <model file> is not downloaded on this machine, so the system voice speaks` for each sentence |
+| The chosen Piper voice is not on this machine, or only half of it is | The same sentence in the system voice, and **Voice downloading** in the status bar while the plugin downloads the voice. Then Piper speaks. | `downloading the voice <model>`, then `voice downloaded: <model>`. For each sentence meanwhile: `voice missing: <model file> is being downloaded, so the system voice speaks` |
+| The download of the voice fails | The same sentence in the system voice, and **Voice missing** in the status bar, with the reason in its tooltip. The worker tries again at a later sentence or setting change, 10 minutes later or more. | `voice download failed: <model>: <reason>` |
+| A downloaded file is not the checked one, or the machine has no Piper | As above, but the worker does not try again until it starts again. The file is deleted. | `voice download failed: <model>: <file> is not the checked file, so it is not kept`, or `… Piper is not installed on this machine` |
+| The voice is not on this machine, and **Download a missing voice** is off | The same sentence in the system voice, and **Voice missing** in the status bar until the voice is there or another is chosen | `voice missing: <model file> is not downloaded on this machine, so the system voice speaks` for each sentence |
 | The chosen sound output is not on the machine now, for example a headset that is off | The same sentence on the system's sound output. The panel shows the output as not connected. | `sound output: <output> is not connected now, so the alerts play on the system's sound output.`, once until it changes |
 | The sound outputs cannot be listed | The same sentence on the system's sound output. The panel says that it could not list them. | `could not list the sound outputs: <error>`, once for each reason |
 | A sound output is chosen, but the platform or the system voice cannot use it | The same sentence on the system's sound output. The panel says why. | `sound output: Voice Alerts can choose a sound output on Linux only. …` or `sound output: The system voice always plays on the system's sound output. …`, once until it changes |
 | The system voice also fails | No sound, and **Voice failed** in the status bar | `speech failed: <error>` for each sentence |
 | A process does not end | The process stops after 5 minutes. If it was Piper or its player, the system voice speaks. | the error of the stopped process |
 
-The status bar shows **Voice failed** only once. Mute and unmute clear it. (code: worker.ts start toggle-mute) **Voice missing** is checked at start, on unmute, before each sentence and when a setting changes, and it is not shown while the plugin is muted or shows **Voice failed**. The worker sends one status bar update at a time. If Orca refuses an update, the worker sends it again at the next check. (code: worker.ts start showStatus applyStatus) The next sentence in the queue still plays after a failure. (code: speaker.ts createSpeaker)
+The status bar shows **Voice failed** only once. Mute and unmute clear it. (code: worker.ts start toggle-mute) **Voice missing** and **Voice downloading** are checked at start, on unmute, before each sentence, when a setting changes and when a download ends. They are not shown while the plugin is muted or shows **Voice failed**. A download still runs then. The worker sends one status bar update at a time. If Orca refuses an update, the worker sends it again at the next check. (code: worker.ts start showStatus applyStatus) The next sentence in the queue still plays after a failure. (code: speaker.ts createSpeaker)
 
 ## Details from the status store
 
@@ -73,6 +76,7 @@ The Sentence builder asks Orca for the workspace list. If that fails, it uses th
 | The panel cannot reach the worker | The panel shows "Voice Alerts did not answer" with the error. Alerts are not affected. | None |
 | Any other error while the plugin makes an alert | No alert for that event | `alert failed: <error>` |
 | The worker stopped during a Piper sentence | Nothing. At a later start, the worker removes the sound files that are more than 11 minutes old. | `removed <n> leftover speech file(s)` |
+| The worker stopped during a download | The download stops, and its part file is removed. If the worker was killed, a later start removes part files that are more than 10 minutes old. The voice is downloaded again from its start. | `removed <n> leftover download file(s)` |
 
 The worker removes only its own sound files, and only those older than 11 minutes. A file of that age cannot still play. (code: speaker.ts removeStaleWavs STALE_WAV_MS)
 

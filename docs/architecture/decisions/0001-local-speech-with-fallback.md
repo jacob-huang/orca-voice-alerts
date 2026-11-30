@@ -21,7 +21,7 @@ The person must hear each alert. A voice can fail: Piper or its model can be mis
 - Alerts play even when Piper is not installed. The voice then sounds different.
 - The install downloads about 300 MB, which includes two optional voices. (see RUNBOOK.md, Runbook: install Voice Alerts on another machine; see RUNBOOK.md, 4. Install Piper and the voices)
 - Each platform needs a player and a backup voice. See [Add a platform](../guides/add-a-platform.md).
-- No speech service on the network is used. Thus no data leaves the machine for speech.
+- No speech service on the network is used. Thus no data leaves the machine for speech. Since decision [0018](0018-download-the-chosen-voice.md), the plugin uses the network to download the files of a chosen voice, and for nothing else.
 
 ## Evidence
 
