@@ -98,6 +98,7 @@ The choice applies to one machine. If the chosen Piper voice is not on the machi
 - **Only the chosen voice is downloaded.** A voice that a new release adds comes to a machine when you choose it there.
 - **Only checked files are kept.** The plugin has the size and the SHA-256 of each file, from one fixed revision of its repository. A file that differs is deleted.
 - **A failed download shows Voice missing.** The tooltip of the status bar item says why. The plugin tries again at a later alert, after 10 minutes or more.
+- **The download needs Piper.** Installing the plugin does not install Piper: see [RUNBOOK.md](RUNBOOK.md). Without it, the system voice speaks. After you install Piper, the chosen voice is downloaded at the next alert.
 - **You can turn the download off** with **Download a missing voice**. The status bar then shows **Voice missing**, and [RUNBOOK.md](RUNBOOK.md) has the commands to install a voice by hand.
 
 ## Sound output

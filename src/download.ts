@@ -182,11 +182,19 @@ export async function downloadVoice(model: string, dir: string, options: Downloa
   }
 }
 
+/**
+ * Why no voice can be downloaded on this machine now, or null. Without Piper no voice can speak.
+ * It is asked each time, because the person can install Piper while the worker runs.
+ */
+export function downloadBlocker(piper: string): string | null {
+  return existsSync(piper) ? null : 'Piper is not installed on this machine'
+}
+
 /** The download that the worker uses: into one folder, and only on a machine that has Piper. */
 export function createDownloader(dir: string, piper: string, options: Omit<DownloadOptions, 'signal'> = {}) {
   return (model: string, signal: AbortSignal): Promise<void> => {
-    // Without Piper no voice can speak, so nothing is downloaded for it.
-    if (!existsSync(piper)) return Promise.reject(new DownloadError('Piper is not installed on this machine', true))
+    const blocked = downloadBlocker(piper)
+    if (blocked) return Promise.reject(new DownloadError(blocked))
     return downloadVoice(model, dir, { ...options, signal })
   }
 }

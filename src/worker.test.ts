@@ -310,6 +310,29 @@ test('a download that failed shows Voice missing with the reason, and is tried a
   assert.deepEqual(shown(), ['Voice downloading', 'Voice missing', 'Voice downloading', 'Voice missing'])
 })
 
+test('without Piper nothing is downloaded, and the voice is downloaded at the first sentence after Piper is installed', async () => {
+  let blocked: string | null = 'Piper is not installed on this machine'
+  const { started, download } = downloads()
+  const runner = silent()
+  // A long wait: a missing Piper must not count as a failed download.
+  const { worker, host } = await mountWith(runner, { voice: 'mei' }, { missingModel: () => 'en_US-mei-high.onnx', download, downloadBlocked: () => blocked, downloadRetryMs: 60_000 })
+  await settle()
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.equal(started.length, 0)
+  const tooltip = host.callsOf('statusBar.update')[0].tooltip
+  assert.match(tooltip, /Piper is not installed on this machine/)
+  assert.match(tooltip, /RUNBOOK\.md step 4/)
+  // Said once, not at every sentence.
+  assert.equal(worker.logs.filter((line: string) => line === 'cannot download the voice en_US-mei-high: Piper is not installed on this machine').length, 1)
+
+  blocked = null
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(started.map((entry) => entry.model), ['en_US-mei-high'])
+  assert.deepEqual(host.callsOf('statusBar.update').map((call) => call.text), ['Voice missing', 'Voice downloading'])
+})
+
 test('nothing is downloaded with the setting off, for the system voice, or for a voice that is there', async () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
   const off = downloads()

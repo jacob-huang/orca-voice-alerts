@@ -176,7 +176,8 @@ test('a machine without Piper downloads no voice', async () => {
   const { fetch, asked } = serve({})
   const download = createDownloader(join(dir, 'voices'), join(dir, 'no-piper'), { fetch })
   const error = await failure(download('en_US-ryan-high', new AbortController().signal))
-  assert.equal(error.final, true)
+  // Not final: the person can install Piper while the worker runs.
+  assert.equal(error.final, false)
   assert.match(error.message, /Piper is not installed/)
   assert.deepEqual(asked, [])
   assert.equal(existsSync(join(dir, 'voices')), false)

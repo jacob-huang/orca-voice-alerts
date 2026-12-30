@@ -5,7 +5,7 @@ import { createAlerts, nameFromId, type AlertKind, type AgentStatusEvent } from 
 import { readDetails as readStatusFile, type AgentDetails } from './details'
 import { createDescriber, type Workspace } from './describe'
 import { aliasLabel, hostLabel } from './message'
-import { DownloadError, createDownloader, megabytes, removeStaleParts } from './download'
+import { DownloadError, createDownloader, downloadBlocker, megabytes, removeStaleParts } from './download'
 import { asOutput, findOutput, listOutputs, nextOutput, type Output } from './outputs'
 import type { OutputState } from './protocol'
 import { readTurnRecord, type TurnRecord } from './transcript'
@@ -18,6 +18,8 @@ type StartOptions = {
   missingModel?: (name: string | undefined) => string | null
   /** Downloads the files that a model lacks on this machine. Absent, nothing is downloaded, so tests stay off the network. */
   download?: (model: string, signal: AbortSignal) => Promise<void>
+  /** Why nothing can be downloaded now, or null. Asked before each download, so a blocker that goes away costs no wait. */
+  downloadBlocked?: () => string | null
   /** How long a failed download waits before the next try. */
   downloadRetryMs?: number
   /** Lists the sound outputs of this machine. Null where the player cannot choose one. Tests set it, to stay off PipeWire. */
@@ -123,8 +125,9 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     const missing = muted ? null : missingModel(voiceName(settings))
     const model = missing ? modelName(voiceName(settings)) : null
     const downloading = model !== null && fetching === model
-    const failure = model && !downloading && downloads(settings) ? failures.get(model) : undefined
-    const state = muted ? 'muted' : !missing ? 'on' : downloading ? `downloading ${model}` : `missing ${missing} ${failure?.reason ?? ''}`
+    const blocked = model && !downloading && downloads(settings) ? (options.downloadBlocked?.() ?? null) : null
+    const failure = model && !downloading && !blocked && downloads(settings) ? failures.get(model) : undefined
+    const state = muted ? 'muted' : !missing ? 'on' : downloading ? `downloading ${model}` : `missing ${missing} ${blocked ?? failure?.reason ?? ''}`
     if (state === shown) return
     const tail = 'RUNBOOK.md has the download command. Press to mute.'
     await orca.host.call(
@@ -141,7 +144,9 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
               id: STATUS_ITEM,
               text: 'Voice missing',
               tone: 'warning',
-              tooltip: failure
+              tooltip: blocked
+                ? `Voice Alerts: ${blocked}, so the chosen voice (${missing}) cannot be downloaded. The system voice speaks. RUNBOOK.md step 4 installs Piper. Press to mute.`
+                : failure
                 ? `Voice Alerts: the chosen voice (${missing}) could not be downloaded: ${failure.reason}. The system voice speaks. ${tail}`
                 : `Voice Alerts: the chosen voice (${missing}) is not downloaded on this machine, so the system voice speaks. ${tail}`
             }
@@ -162,6 +167,9 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
 
   let reportedFailure = false
 
+  // The blocker that was logged last, so that it is said once and not at every sentence.
+  let loggedBlock: string | null = null
+
   /**
    * Starts the download of the chosen voice when this machine lacks it, and returns at once.
    * Mute does not stop it: the voice is then there when the person unmutes.
@@ -172,6 +180,11 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     const name = voiceName(settings)
     if (!missingModel(name)) return
     const model = modelName(name)
+    // Not kept as a failure: the next sentence or setting change asks again, with no wait.
+    const blocked = options.downloadBlocked?.() ?? null
+    if (blocked && blocked !== loggedBlock) orca.log(`cannot download the voice ${model}: ${blocked}`)
+    loggedBlock = blocked
+    if (blocked) return
     const failure = failures.get(model)
     if (failure && (failure.final || Date.now() - failure.at < retryMs)) return
     fetching = model
@@ -390,7 +403,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!warned) orca.log(`Piper failed, using the system voice: ${error.message}`)
     warned = true
   })
-  stop = start(orca, runner, { download: createDownloader(VOICES_DIR, PIPER_BIN) })
+  stop = start(orca, runner, { download: createDownloader(VOICES_DIR, PIPER_BIN), downloadBlocked: () => downloadBlocker(PIPER_BIN) })
 }
 
 export function deactivate(): void {
