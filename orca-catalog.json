@@ -16,6 +16,46 @@
       ],
       "releases": [
         {
+          "version": "0.5.7",
+          "commit": "40647d24149ba216e21b9511654e71f3f4b93e7b",
+          "contentHash": "47db7e8270d0e520fe511b9f7f2f8ab42747407ce1e713bbceaf0d638c328415",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.272",
+          "name": "Voice Alerts",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Voice Alerts"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Mute or unmute"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Say a test phrase"
+            },
+            {
+              "kind": "commands",
+              "name": "Voice Alerts: Use the next sound output"
+            },
+            {
+              "kind": "events",
+              "name": "agent.status.changed"
+            },
+            {
+              "kind": "statusBarItems",
+              "name": "Voice on"
+            }
+          ],
+          "capabilities": [
+            "agent:read",
+            "workspace:read",
+            "settings:own",
+            "storage:own"
+          ]
+        },
+        {
           "version": "0.5.6",
           "commit": "e66cb240e753f221669a354786ee446a20e2d018",
           "contentHash": "92cc501588022ae14ab1638dcebb7e72638ba384ce94e941af3e2bfb73b69bb3",
