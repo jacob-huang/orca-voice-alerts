@@ -112,8 +112,8 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 ### `src/install.ts`
 
-- **Exports:** `installPiper`, `PIPER_PACKAGE`, and the types `Run` and `InstallOptions`.
-- **Job:** installs Piper into its own Python environment when the machine lacks it.
+- **Exports:** `installPiper`, `PIPER_PACKAGE`, `PIP_WHEEL`, and the types `Run` and `InstallOptions`.
+- **Job:** installs Piper into its own Python environment when the machine lacks it, with a pip that it downloads and checks (`PIP_WHEEL`).
 - **Tests:** `src/install.test.ts`.
 
 ### `src/download.ts`

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, test } from 'orca/testing'
-import { PIPER_PACKAGE, installPiper, runProgram, type Run } from './install'
+import { PIP_WHEEL, PIPER_PACKAGE, installPiper as install, runProgram, type InstallOptions, type Run } from './install'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -15,6 +15,9 @@ const folder = () => {
   return dir
 }
 const signal = () => new AbortController().signal
+/** Stands in for the download of pip, so that no test uses the network. */
+const download: InstallOptions['download'] = async (file, dir) => void writeFileSync(join(dir, file.name), '')
+const installPiper = (home: string, stop: AbortSignal, options: InstallOptions) => install(home, stop, { download, ...options })
 const failure = (promise: Promise<void>) => promise.then(() => assert.fail('it worked'), (error: Error) => error.message)
 
 /** Stands in for the programs: records each call, and pip makes the Piper program. */
@@ -22,7 +25,7 @@ function programs(home: string) {
   const calls: string[][] = []
   const run: Run = async (file, args) => {
     calls.push([file, ...args])
-    if (!args.includes('pip')) return
+    if (!args.includes('install')) return
     mkdirSync(join(home, 'venv/bin'), { recursive: true })
     writeFileSync(join(home, 'venv/bin/piper'), '')
   }
@@ -33,11 +36,14 @@ test('Piper is installed into its own environment, at one version, from ready-bu
   const home = folder()
   const { calls, run } = programs(home)
   const python = join(home, 'python3')
+  const wheel = join(home, PIP_WHEEL.name)
   await installPiper(home, signal(), { run, pythons: [join(home, 'none'), python] })
+  // No ensurepip, which Debian and Ubuntu leave out: pip runs from its own checked file.
   assert.deepEqual(calls, [
-    [python, '-m', 'venv', '--clear', join(home, 'venv')],
-    [join(home, 'venv/bin/python'), '-m', 'pip', 'install', '--only-binary=:all:', PIPER_PACKAGE]
+    [python, '-m', 'venv', '--clear', '--without-pip', join(home, 'venv')],
+    [join(home, 'venv/bin/python'), join(wheel, 'pip'), 'install', '--only-binary=:all:', PIPER_PACKAGE]
   ])
+  assert.equal(existsSync(wheel), false)
   assert.equal(existsSync(join(home, 'venv/bin/piper')), true)
 
   // A Piper that is there is left as it is.
@@ -51,15 +57,13 @@ test('a machine with no Python, or a pip that fails, says why', async () => {
   assert.match(await failure(installPiper(home, signal(), { run, pythons: [join(home, 'none')] })), /Python 3 is not installed/)
   assert.equal(calls.length, 0)
   const broken: Run = async (_file, args) => {
-    if (args.includes('pip')) throw new Error('no network')
+    if (args.includes('install')) throw new Error('no network')
   }
   assert.match(await failure(installPiper(home, signal(), { run: broken, pythons: [join(home, 'python3')] })), /no network/)
 })
 
 test('a failed program says why, also when it says it on its standard output', async () => {
   const sh = (script: string) => failure(runProgram('/bin/sh', ['-c', script], signal()))
-  // As `python3 -m venv` does on Ubuntu without python3-venv.
-  assert.equal(await sh('echo "The virtual environment was not created successfully because ensurepip is not"; echo "available."; echo; echo "Failing command: x"; exit 1'), 'the python3-venv package is not installed')
   assert.equal(await sh('echo progress; echo "ERROR: no network" >&2; exit 1'), 'ERROR: no network')
   assert.equal(await sh('echo "disk is full"; exit 1'), 'disk is full')
 })
@@ -72,7 +76,7 @@ test('a Python that Piper has no packages for is passed over, and its environmen
   let made = ''
   const exec: Run = async (file, args, stop) => {
     if (args.includes('venv')) made = file
-    if (args.includes('pip') && made === newer) throw new Error('No matching distribution found for onnxruntime')
+    if (args.includes('install') && made === newer) throw new Error('No matching distribution found for onnxruntime')
     await run(file, args, stop)
   }
   await installPiper(home, signal(), { run: exec, pythons: [newer, older] })

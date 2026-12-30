@@ -10,7 +10,7 @@ import { installPiper } from './install'
 import { asOutput, findOutput, listOutputs, nextOutput, type Output } from './outputs'
 import type { OutputState } from './protocol'
 import { readTurnRecord, type TurnRecord } from './transcript'
-import { PIPER_BIN, PIPER_HOME, PIPER_VOICES, SYSTEM_VOICE, VOICES_DIR, createSpeaker, missingModel as missingOnDisk, modelName, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
+import { PIPER_BIN, PIPER_HOME, PIPER_VOICES, SYSTEM_VOICE, VOICES_DIR, createSpeaker, missingModel as missingOnDisk, modelName, playerProblem, removeStaleWavs, runnersFor, withFallback, type SpeechRunner } from './speaker'
 
 type StartOptions = {
   readDetails?: (paneKey: string) => Promise<AgentDetails | null>
@@ -23,6 +23,8 @@ type StartOptions = {
   downloadBlocked?: () => string | null
   /** Installs Piper, when `downloadBlocked` says that it is missing. Absent, nothing is installed, so tests run no program. */
   install?: (signal: AbortSignal) => Promise<void>
+  /** Why Piper's sound cannot be played, with the fix, or null. Tests set it, to stay off the disk. */
+  playerProblem?: () => string | null
   /** The voices that are downloaded after the chosen one, by key. Absent, only the chosen voice is downloaded. */
   voices?: string[]
   /** How long a failed download waits before the next try. */
@@ -129,12 +131,17 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
   // What the status bar shows now, so that a phrase changes it only when the state changed.
   // It is kept only once Orca took the update, so an update that failed is tried again.
   let shown: string | undefined
+  // The missing player that was found last. While there is one, a failed phrase adds nothing to it.
+  let noPlayer: string | null = null
   const applyStatus = async (settings: Settings) => {
     const muted = settings.muted === true
     // Muted comes first: the item is the mute switch, and nothing speaks to make the voice matter.
     const missing = muted ? null : missingModel(voiceName(settings))
     const model = missing ? modelName(voiceName(settings)) : null
     const installing = !muted && fetching === INSTALL
+    const problem = muted || voiceName(settings) === SYSTEM_VOICE ? null : (options.playerProblem?.() ?? null)
+    if (problem && problem !== noPlayer) orca.log(`sound player missing: ${problem}`)
+    noPlayer = problem
     const downloading = model !== null && fetching === model
     const blocked = model && !downloading && downloads(settings) ? (options.downloadBlocked?.() ?? null) : null
     const failure = model && !downloading && !blocked && downloads(settings) ? failures.get(model) : undefined
@@ -143,7 +150,9 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
       ? 'muted'
       : installing
         ? 'installing'
-        : !missing
+        : problem
+          ? `player ${problem}`
+          : !missing
           ? 'on'
           : downloading
             ? `downloading ${model}`
@@ -159,6 +168,8 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
             tone: 'neutral',
             tooltip: 'Voice Alerts: installing Piper, which takes a few minutes. The system voice speaks until it is there. Press to mute.'
           }
+        : problem
+        ? { id: STATUS_ITEM, text: 'Sound player missing', tone: 'warning', tooltip: `Voice Alerts: ${problem}. Press to mute.` }
         : downloading
         ? {
             id: STATUS_ITEM,
@@ -276,7 +287,8 @@ export function start(orca: OrcaWorkerApi, runner: SpeechRunner, options: StartO
     onError: (error) => {
       // Alerts someone relies on must not fail silently: say so once on screen, then only log.
       orca.log(`speech failed: ${error.message}`)
-      if (reportedFailure) return
+      // The status bar already names the missing player, which is the reason and has the fix.
+      if (reportedFailure || noPlayer) return
       reportedFailure = true
       void inTurn(async () => {
         await orca.host.call('statusBar.update', { id: STATUS_ITEM, text: 'Voice failed', tone: 'danger', tooltip: error.message })
@@ -456,7 +468,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     download: createDownloader(VOICES_DIR, PIPER_BIN),
     downloadBlocked: () => downloadBlocker(PIPER_BIN),
     install: (signal) => installPiper(PIPER_HOME, signal),
-    voices: Object.keys(PIPER_VOICES)
+    voices: Object.keys(PIPER_VOICES),
+    playerProblem
   })
 }
 

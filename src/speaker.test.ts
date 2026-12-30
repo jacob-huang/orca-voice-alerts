@@ -2,7 +2,7 @@ import { assert, test } from 'orca/testing'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createPiper, createSpeaker, lengthScale, missingModel, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice } from './speaker'
+import { DEFAULT_VOICE, PIPER_VOICES, SYSTEM_VOICE, createPiper, createSpeaker, lengthScale, missingModel, modelFor, playerVolume, spdVolume, withFallback, type SpeechRunner, type Voice, onPath, playerProblem } from './speaker'
 
 const NORMAL: Voice = { rate: 0, volume: 100 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -204,4 +204,17 @@ test('the Voice setting in the manifest lists exactly the voices the code knows'
   assert.deepEqual(setting.enum, [...Object.keys(PIPER_VOICES), SYSTEM_VOICE])
   assert.equal(setting.enumLabels.length, setting.enum.length)
   assert.equal(setting.default, DEFAULT_VOICE)
+})
+
+test('Linux without pw-play says what to install, and whether anything can be heard', () => {
+  const has = (...names: string[]) => (name: string) => names.includes(name)
+  assert.equal(playerProblem('linux', has('pw-play')), null)
+  assert.equal(playerProblem('darwin', has()), null)
+  assert.match(playerProblem('linux', has('spd-say'))!, /The system voice speaks\. .*sudo apt install pipewire-bin/)
+  assert.match(playerProblem('linux', has())!, /No alert can be heard\./)
+})
+
+test('a program is found on the PATH only when it is there', () => {
+  assert.equal(onPath('sh', '/nowhere:/bin'), true)
+  assert.equal(onPath('sh', '/nowhere'), false)
 })

@@ -98,7 +98,8 @@ The choice applies to one machine.
 
 After you approve the plugin, it installs Piper if the machine does not have it, then downloads the voices: the chosen one first, then the others, 719 MB in all. This starts at the first agent event or command. The status bar shows **Piper installing**, then **Voice downloading**, and the system voice speaks meanwhile.
 
-- **Python 3 is needed.** On macOS it comes with the Command Line Tools or Homebrew. On Debian and Ubuntu also install `python3-venv`. The plugin does not install Python.
+- **Python 3 is needed.** On macOS it comes with the Command Line Tools or Homebrew. The plugin does not install Python. Debian and Ubuntu do not need `python3-venv`: the plugin brings its own checked copy of pip.
+- **On Linux, `pw-play` is needed to hear Piper.** The plugin cannot install a system package. Without it the status bar shows **Sound player missing**. On Debian or Ubuntu run `sudo apt install pipewire-bin`, then log out and in again.
 - **Piper comes from the Python package index,** at one fixed version. The packages that it needs are not fixed.
 - **Only checked voice files are kept.** The plugin has the size and the SHA-256 of each file, from one fixed revision of its repository. A file that differs is deleted.
 - **A failure shows Voice missing.** The tooltip of the status bar item says why. The plugin tries again at a later alert, after 10 minutes or more.
@@ -124,7 +125,7 @@ This works on Linux with a Piper voice. On macOS, and with the system voice, the
 
 - Orca 1.4.272 or newer
 - Linux or macOS
-- Python 3, so that the plugin can install Piper. Piper plays through `pw-play` on Linux and `afplay` on macOS.
+- Python 3, so that the plugin can install Piper. Piper plays through `pw-play` on Linux (`sudo apt install pipewire-bin` on Debian or Ubuntu) and `afplay` on macOS.
 
 To install the plugin, Piper and the voices, follow [RUNBOOK.md](RUNBOOK.md). It is written so that an Orca agent can do the install for you. After that, Orca updates the plugin on its own. A new release reaches each machine within about 18 hours. A release that asks for more access, such as a new setting, waits in Settings → Plugins until you approve it.
 

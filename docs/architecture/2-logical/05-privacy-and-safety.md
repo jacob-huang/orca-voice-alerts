@@ -41,7 +41,7 @@ Only the sentence. The What part can hold part of an agent's message or question
 
 ## What the plugin sends over the network
 
-The plugin uses the network for two things: the install of Piper from the Python package index, and the download of voices, when the machine lacks them. See decision [0019](../decisions/0019-install-piper-and-the-voices.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
+The plugin uses the network for two things: the install of Piper from the Python package index, and the download of voices, when the machine lacks them. The install also downloads pip from `files.pythonhosted.org`, and checks its size and SHA-256. See decision [0019](../decisions/0019-install-piper-and-the-voices.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
 
 | To | What | Notes |
 |---|---|---|

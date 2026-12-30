@@ -386,6 +386,28 @@ test('a failed install shows why; nothing is installed with the setting off or f
   assert.equal(tries, 1)
 })
 
+test('a missing sound player shows in the status bar with the fix, and a failed phrase does not hide it', async () => {
+  let problem: string | null = 'pw-play is not installed. Run: sudo apt install pipewire-bin'
+  const failing: SpeechRunner = { speak: (_text, _voice, done) => (done(new Error('no player')), { cancel() {} }), cancelAll() {} }
+  const { worker, host } = await mountWith(failing, {}, { playerProblem: () => problem })
+  await settle()
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(host.callsOf('statusBar.update').map((call) => call.text), ['Sound player missing'])
+  assert.match(host.callsOf('statusBar.update')[0].tooltip, /sudo apt install pipewire-bin/)
+  assert.equal(worker.logs.filter((line: string) => line.startsWith('sound player missing')).length, 1)
+
+  // Once the player is there, the next phrase clears the warning, and a failure shows again.
+  problem = null
+  await worker.command('voice-alerts.test')
+  await settle()
+  assert.deepEqual(host.callsOf('statusBar.update').map((call) => call.text), ['Sound player missing', 'Voice on', 'Voice failed'])
+
+  const system = await mountWith(silent(), { voice: 'system' }, { playerProblem: () => 'pw-play is not installed' })
+  await settle()
+  assert.ok(system.host.callsOf('statusBar.update').every((call) => call.text !== 'Sound player missing'))
+})
+
 test('nothing is downloaded with the setting off, for the system voice, or for a voice that is there', async () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
   const off = downloads()

@@ -42,6 +42,8 @@ Ubuntu or Debian:
 sudo -A apt install pipewire-bin python3-venv speech-dispatcher speech-dispatcher-espeak-ng
 ```
 
+`python3-venv` is for the install by hand in step 4 only. After a new install of `pipewire-bin`, log out and in again, so that PipeWire runs. The status bar shows **Sound player missing** while `pw-play` is not there.
+
 Without `spd-say`, alerts still work but nothing speaks if Piper fails.
 
 macOS, with [Homebrew](https://brew.sh):
@@ -223,7 +225,7 @@ orca plugin update jacob-huang.voice-alerts --json
 
 At the first agent event or command, the plugin installs Piper if the machine does not have it, and then downloads each voice that is absent, the chosen one first. The log has `installing Piper`, `Piper installed`, then `downloading the voice <model>` and `voice downloaded: <model>`.
 
-- A failed install shows **Voice missing**, and the log line `Piper install failed` says why. `Python 3 is not installed`: install Python. An error from `venv` on Debian or Ubuntu: install `python3-venv`. The plugin tries again at an alert 10 minutes later or more.
+- A failed install shows **Voice missing**, and the log line `Piper install failed` says why. `Python 3 is not installed`: install Python. The plugin tries again at an alert 10 minutes later or more.
 - It deletes a voice file that differs from the checked one, and it never replaces a file that is on the machine.
 - **Tell the person** that the plugin downloads Piper and 719 MB of voices, and that two settings turn this off.
 

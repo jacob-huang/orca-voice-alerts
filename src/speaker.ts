@@ -50,6 +50,22 @@ export function piperEnv(): NodeJS.ProcessEnv {
   return { ...process.env, ORT_DISABLE_TELEMETRY: '1' }
 }
 
+/** Whether a program is on the PATH that the players are started with. */
+export function onPath(name: string, path = process.env.PATH || '/usr/bin:/bin'): boolean {
+  return path.split(':').some((dir) => dir !== '' && existsSync(join(dir, name)))
+}
+
+/**
+ * Why Piper's sound cannot be played on this machine, with the fix, or null. It is a system package,
+ * which needs root to install, so the plugin only says what to run.
+ */
+export function playerProblem(platform: NodeJS.Platform = process.platform, find: (name: string) => boolean = onPath): string | null {
+  // macOS has afplay.
+  if (platform === 'darwin' || find('pw-play')) return null
+  const heard = find('spd-say') ? 'The system voice speaks.' : 'No alert can be heard.'
+  return `pw-play is not installed, so Piper cannot play. ${heard} On Debian or Ubuntu, run: sudo apt install pipewire-bin, then log out and in again`
+}
+
 export function createSpdSay(bin = 'spd-say'): SpeechRunner {
   return {
     speak(text, { rate, volume }, done) {
