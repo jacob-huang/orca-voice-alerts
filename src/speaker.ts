@@ -72,7 +72,7 @@ export function createSpdSay(bin = 'spd-say'): SpeechRunner {
 
 export const spdSay: SpeechRunner = createSpdSay()
 
-const PIPER_HOME = join(homedir(), '.local/share/piper')
+export const PIPER_HOME = join(homedir(), '.local/share/piper')
 export const PIPER_BIN = join(PIPER_HOME, 'venv/bin/piper')
 export const VOICES_DIR = join(PIPER_HOME, 'voices')
 

@@ -43,6 +43,7 @@ For a new decision, copy an existing record. Give it the next number and the sta
 | [0015](0015-choose-the-sound-output-by-name.md) | Let the person choose the sound output by its name | Replaced by 0016 |
 | [0016](0016-choose-the-sound-output-in-a-panel.md) | Let the person choose the sound output from a list in a panel | Accepted |
 | [0017](0017-take-a-voice-from-outside-pipers-list.md) | Take a voice from outside Piper's own list | Accepted, added to by 0018 |
-| [0018](0018-download-the-chosen-voice.md) | Download the chosen voice when the machine lacks it | Accepted |
+| [0018](0018-download-the-chosen-voice.md) | Download the chosen voice when the machine lacks it | Accepted, changed by 0019 |
+| [0019](0019-install-piper-and-the-voices.md) | Install Piper and all voices | Accepted |
 
 Next: [Guides](../guides/add-or-change-an-alert.md)

@@ -73,19 +73,17 @@ A release brings only the plugin, not the voices. Thus the worker downloads the 
 
 ```mermaid
 flowchart TD
-  check["At start, at a setting change, before each sentence"] --> piper{"Is a Piper voice chosen, and is one of its two files absent?"}
-  piper -->|No| none(["No download"])
-  piper -->|Yes| allowed{"Is Download a missing voice on?"}
-  allowed -->|No| missing(["Status bar: Voice missing"])
-  allowed -->|Yes| busy{"Does a download run, or did one fail less than 10 minutes ago?"}
-  busy -->|Yes| wait(["No new download now"])
-  busy -->|No| get["Status bar: Voice downloading<br/>Download each absent file to a part file"]
-  get --> same{"Are the size and the SHA-256 the checked ones?"}
-  same -->|Yes| keep(["Give the file its name<br/>Status bar: Voice on"])
-  same -->|No| drop(["Delete the part file<br/>Status bar: Voice missing, with the reason"])
+  piper{"Is Piper there?"}
+  piper -->|"No, and Install Piper is on"| install["Status bar: Piper installing<br/>pip install into the venv"]
+  piper -->|"No, and it is off"| none(["No download"])
+  install --> allowed
+  piper -->|Yes| allowed{"Is Download missing voices on?"}
+  allowed -->|No| none
+  allowed -->|Yes| get["Download the chosen voice, then the others,<br/>each absent file to a part file"]
 ```
 
-- **Only the chosen voice is downloaded.** The seven voices of the list are 719 MB together. One voice is 63 to 129 MB.
+- **The chosen voice comes first,** then each other voice of the list, 719 MB together.
+- **Piper is installed first** when the machine lacks it. See decision [0019](../decisions/0019-install-piper-and-the-voices.md). (code: install.ts installPiper)
 - **The sources are fixed in the code.** `VOICE_SOURCES` has, for each model, the address of its folder at one revision, and the size and the SHA-256 of both files. A test checks that it has exactly the models of `PIPER_VOICES`. (code: download.ts VOICE_SOURCES; download.test.ts)
 
   | Models | Repository on Hugging Face | Revision |

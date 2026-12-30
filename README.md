@@ -7,7 +7,7 @@ Voice Alerts is a plugin for Orca that tells you out loud when a coding agent ne
 - **No lost time.** An agent that waits for an answer or an approval does nothing until you notice. The alert tells you at once.
 - **You know which agent.** Each alert names the agent, the workspace, the machine and the task. This matters when you run many agents, or Orca on several machines.
 - **You know what happened.** The alert says what the agent did, and what is still in progress, in the agent's own words when it can.
-- **It stays on your machine.** Speech is made locally. No text and no sound leaves the machine. The plugin uses the network only to download a voice that you chose.
+- **It stays on your machine.** Speech is made locally. No text and no sound leaves the machine. The plugin uses the network only to install Piper and to download its voices.
 
 ## What you hear
 
@@ -72,7 +72,8 @@ Open Settings → Plugins → Voice Alerts. A change applies to the next alert. 
 | Announce agents on other machines | Off: each machine speaks only for its own agents. On: this machine also speaks for agents that its Orca reaches on other machines. | Off |
 | Say what happened | Adds the What part. It reads part of the agent's message aloud, so anyone near you hears it. | On |
 | Voice | Chooses the voice. See [Voices](#voices). | Ryan (high) |
-| Download a missing voice | Downloads the chosen Piper voice when this machine does not have it. Off, the plugin never uses the network. | On |
+| Install Piper | Installs Piper when this machine does not have it | On |
+| Download missing voices | Downloads the Piper voices that this machine does not have, the chosen one first | On |
 | Speech rate | From -100 (slowest) to 100 (fastest) | 0 |
 | Volume | From 0 (silent) to 100 (normal). It changes only the alerts, not the system volume. | 100 |
 
@@ -93,13 +94,15 @@ To hear the current voice, run **Voice Alerts: Say a test phrase**: click outsid
 | Amy | Medium | A smaller download |
 | System voice | | `spd-say` on Linux, `say` on macOS. It needs no Piper. |
 
-The choice applies to one machine. If the chosen Piper voice is not on the machine, the plugin downloads it from Hugging Face. One voice is 63 to 129 MB. The status bar shows **Voice downloading**, and the system voice speaks until the voice is there.
+The choice applies to one machine.
 
-- **Only the chosen voice is downloaded.** A voice that a new release adds comes to a machine when you choose it there.
-- **Only checked files are kept.** The plugin has the size and the SHA-256 of each file, from one fixed revision of its repository. A file that differs is deleted.
-- **A failed download shows Voice missing.** The tooltip of the status bar item says why. The plugin tries again at a later alert, after 10 minutes or more.
-- **The download needs Piper.** Installing the plugin does not install Piper: see [RUNBOOK.md](RUNBOOK.md). Without it, the system voice speaks. After you install Piper, the chosen voice is downloaded at the next alert.
-- **You can turn the download off** with **Download a missing voice**. The status bar then shows **Voice missing**, and [RUNBOOK.md](RUNBOOK.md) has the commands to install a voice by hand.
+After you approve the plugin, it installs Piper if the machine does not have it, then downloads the voices: the chosen one first, then the others, 719 MB in all. This starts at the first agent event or command. The status bar shows **Piper installing**, then **Voice downloading**, and the system voice speaks meanwhile.
+
+- **Python 3 is needed.** On macOS it comes with the Command Line Tools or Homebrew. On Debian and Ubuntu also install `python3-venv`. The plugin does not install Python.
+- **Piper comes from the Python package index,** at one fixed version. The packages that it needs are not fixed.
+- **Only checked voice files are kept.** The plugin has the size and the SHA-256 of each file, from one fixed revision of its repository. A file that differs is deleted.
+- **A failure shows Voice missing.** The tooltip of the status bar item says why. The plugin tries again at a later alert, after 10 minutes or more.
+- **You can turn both off** with **Install Piper** and **Download missing voices**. [RUNBOOK.md](RUNBOOK.md) has the commands to install by hand.
 
 ## Sound output
 
@@ -121,7 +124,7 @@ This works on Linux with a Piper voice. On macOS, and with the system voice, the
 
 - Orca 1.4.272 or newer
 - Linux or macOS
-- Piper and at least one voice. Piper plays through `pw-play` on Linux and `afplay` on macOS.
+- Python 3, so that the plugin can install Piper. Piper plays through `pw-play` on Linux and `afplay` on macOS.
 
 To install the plugin, Piper and the voices, follow [RUNBOOK.md](RUNBOOK.md). It is written so that an Orca agent can do the install for you. After that, Orca updates the plugin on its own. A new release reaches each machine within about 18 hours. A release that asks for more access, such as a new setting, waits in Settings → Plugins until you approve it.
 
@@ -130,7 +133,7 @@ You reply to an agent as usual: you type, or you use Orca's voice dictation. The
 ## Privacy
 
 - All speech is made on the machine. No text and no sound is sent over the network.
-- The plugin uses the network for one thing: to download the chosen voice when the machine does not have it. The request holds only the address of the file. Hugging Face, which holds the files, sees the machine's network address and the voice. **Download a missing voice** turns this off.
+- The plugin uses the network for two things: to install Piper from the Python package index, and to download voices from Hugging Face. Both see the machine's network address. No text and no data about you or your agents is sent. **Install Piper** and **Download missing voices** turn these off.
 - The What part reads one sentence of an agent's message aloud, and anyone near you hears it. **Say what happened** turns it off.
 - The plugin writes each spoken alert to its log, which Orca keeps on the machine.
 - For a tool approval, the plugin speaks only the name of the tool, never its input, such as a command. It drops a message that holds a long string that looks like a key. These are safeguards, not a guarantee: a short password in a message can still be spoken.

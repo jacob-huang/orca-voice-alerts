@@ -333,6 +333,59 @@ test('without Piper nothing is downloaded, and the voice is downloaded at the fi
   assert.deepEqual(host.callsOf('statusBar.update').map((call) => call.text), ['Voice missing', 'Voice downloading'])
 })
 
+test('without Piper, Piper is installed, then the chosen voice is downloaded, then the other voices', async () => {
+  let blocked: string | null = 'Piper is not installed on this machine'
+  const installs: { ok: () => void; fail: (error: Error) => void }[] = []
+  const install = () => new Promise<void>((resolve, reject) => void installs.push({ ok: resolve, fail: reject }))
+  const { started, download } = downloads()
+  const there = new Set<string>()
+  const { worker, host } = await mountWith(silent(), { voice: 'mei' }, {
+    missingModel: (name) => (there.has(name ?? 'ryan') ? null : `${name}.onnx`),
+    download,
+    install,
+    voices: ['ryan', 'mei'],
+    downloadBlocked: () => blocked
+  })
+  await settle()
+  assert.equal(installs.length, 1)
+  assert.equal(started.length, 0)
+  blocked = null
+  installs[0].ok()
+  await settle()
+  there.add('mei')
+  started[0].ok()
+  await settle()
+  there.add('ryan')
+  started[1].ok()
+  await settle()
+  assert.deepEqual(started.map((entry) => entry.model), ['en_US-mei-high', 'en_US-ryan-high'])
+  // The other voices are no reason to say that the chosen one is not there.
+  assert.deepEqual(host.callsOf('statusBar.update').map((call) => call.text), ['Piper installing', 'Voice downloading', 'Voice on'])
+  assert.ok(worker.logs.includes('Piper installed'))
+})
+
+test('a failed install shows why; nothing is installed with the setting off or for the system voice', async () => {
+  const blocked = () => 'Piper is not installed on this machine'
+  let tries = 0
+  const install = async () => {
+    tries += 1
+    throw new Error('Python 3 is not installed on this machine')
+  }
+  const options = { missingModel: (name: string | undefined) => (name === 'system' ? null : 'x.onnx'), download: downloads().download, downloadBlocked: blocked, install }
+  const failed = await mountWith(silent(), { voice: 'mei' }, options)
+  await settle()
+  await failed.worker.command('voice-alerts.test')
+  await settle()
+  // Tried once: the next try waits.
+  assert.equal(tries, 1)
+  assert.match(failed.host.callsOf('statusBar.update').at(-1)!.tooltip, /could not be installed: Python 3 is not installed/)
+
+  await mountWith(silent(), { voice: 'mei', installPiper: false }, options)
+  await mountWith(silent(), { voice: 'system' }, options)
+  await settle()
+  assert.equal(tries, 1)
+})
+
 test('nothing is downloaded with the setting off, for the system voice, or for a voice that is there', async () => {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
   const off = downloads()

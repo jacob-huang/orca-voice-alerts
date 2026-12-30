@@ -48,7 +48,7 @@ flowchart TD
 
 Solid arrows import code. Dotted arrows import types only. Test files are not shown. `panel.tsx` imports no code of the plugin: it runs apart from the worker, and talks to it through Orca.
 
-Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts`, `transcript.ts` and `download.ts` read files or start processes. Only `download.ts` uses the network, and only it writes files that stay. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
+Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts`, `transcript.ts` and `download.ts` read files or start processes. Only `download.ts` and `install.ts` use the network, and write files that stay. `worker.ts` uses `node:os` only for the host name. The other three modules are pure logic. (code: alerts.ts)
 
 ## The modules
 
@@ -56,7 +56,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 - **Logical parts:** Event intake, Controls, Settings.
 - **Exports:** `activate` and `deactivate`, which Orca calls. Also `start`, which tests call with fakes.
-- **Job:** connects all other parts to Orca. It registers the event handler, the three commands and the three requests of the panel, and keeps the status bar current: on, muted, voice downloading, voice missing or voice failed. It starts the download of a chosen voice that the machine lacks. It keeps the chosen sound output in the plugin's own store, and before each sentence it finds the player's target for it. It listens for setting changes, so that the status bar shows a new choice of voice at once.
+- **Job:** connects all other parts to Orca. It registers the event handler, the three commands and the three requests of the panel, and keeps the status bar current: on, muted, voice downloading, voice missing or voice failed. It starts the install of Piper and the download of voices that the machine lacks. It keeps the chosen sound output in the plugin's own store, and before each sentence it finds the player's target for it. It listens for setting changes, so that the status bar shows a new choice of voice at once.
 - **Tests:** `src/worker.test.ts`.
 
 ### `src/alerts.ts`
@@ -110,12 +110,18 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 - **Note:** only `listOutputs` starts a process. The other functions are pure logic.
 - **Tests:** `src/outputs.test.ts`.
 
+### `src/install.ts`
+
+- **Exports:** `installPiper`, `PIPER_PACKAGE`, and the types `Run` and `InstallOptions`.
+- **Job:** installs Piper into its own Python environment when the machine lacks it.
+- **Tests:** `src/install.test.ts`.
+
 ### `src/download.ts`
 
 - **Logical part:** Voice download.
 - **Exports:** `downloadVoice`, `downloadFile`, `createDownloader`, `filesOf`, `megabytes`, `removeStaleParts`, `VOICE_SOURCES`, `DownloadError`, and the types `VoiceFile`, `Source` and `DownloadOptions`.
 - **Job:** downloads the two files of a Piper model into the voices folder, and keeps a file only when its size and its SHA-256 are the checked ones. `VOICE_SOURCES` has the address, the size and the SHA-256 of each file. See [Speech pipeline](04-speech-pipeline.md#the-download-of-a-missing-voice).
-- **Note:** it is the only module that uses the network. It uses the `fetch` of Node.js, so it needs no program and no package. It imports no other module of the plugin.
+- **Note:** it uses the `fetch` of Node.js, so it needs no program and no package. It imports no other module of the plugin.
 - **Tests:** `src/download.test.ts`.
 
 ### `src/panel.tsx`
@@ -146,7 +152,7 @@ Only `worker.ts` uses the Orca API. Only `details.ts`, `speaker.ts`, `outputs.ts
 
 - Keep Orca calls in `worker.ts` and `panel.tsx`. Pass them into other modules as functions, so tests can replace them.
 - Keep process and file access in `details.ts`, `transcript.ts`, `speaker.ts`, `outputs.ts` and `download.ts`.
-- Keep network access in `download.ts`. It must ask only for the files in `VOICE_SOURCES`.
+- Keep network access in `download.ts` and `install.ts`. `download.ts` must ask only for the files in `VOICE_SOURCES`, and `install.ts` only for Piper at its fixed version.
 - Add no build step. Orca [transpiles](../glossary.md#transpile) the TypeScript when it loads `src/worker.ts`. See decision [0010](../decisions/0010-no-build-step.md).
 - The plugin uses only Node.js built-in modules today. A package would need an install step that the repository does not have.
 

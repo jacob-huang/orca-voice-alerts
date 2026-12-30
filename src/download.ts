@@ -1,4 +1,4 @@
-// Downloads the files of a Piper voice. This is the only part of the plugin that uses the network.
+// Downloads the files of a Piper voice. With install.ts, this is what uses the network.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { open } from 'node:fs/promises'

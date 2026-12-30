@@ -41,7 +41,7 @@ Only the sentence. The What part can hold part of an agent's message or question
 
 ## What the plugin sends over the network
 
-The plugin uses the network for one thing: the download of the chosen Piper voice, when the machine lacks it. (code: download.ts downloadFile; worker.ts start fetchMissing)
+The plugin uses the network for two things: the install of Piper from the Python package index, and the download of voices, when the machine lacks them. See decision [0019](../decisions/0019-install-piper-and-the-voices.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
 
 | To | What | Notes |
 |---|---|---|
@@ -49,7 +49,7 @@ The plugin uses the network for one thing: the download of the chosen Piper voic
 
 - **No text and no sound is sent.** No sentence, no agent message, no name of a workspace or a machine.
 - **The servers see the machine's network address, and the voice.** Every download on the internet shows this much.
-- **The person can turn it off,** with the **Download a missing voice** setting. The plugin then makes no request at all.
+- **The person can turn it off,** with the **Install Piper** and **Download missing voices** settings. With both off, the plugin makes no request at all.
 - **Nothing is sent on a machine that has the chosen voice,** or that has the system voice as its choice.
 
 ## Safeguards on agent text
@@ -94,7 +94,7 @@ Text from agents can hold commands, paths, links and secrets. The plugin applies
 | No replacement | A file that is on the machine is never downloaded again, and never written over. | `download.ts downloadVoice` |
 | Only into the voices folder | The file name comes from the model name in the code, never from the server. | `download.ts filesOf` |
 | Time limit | A download with no data for 60 seconds stops. | `download.ts STALL_MS` |
-| Only with Piper | A machine without Piper downloads nothing. | `download.ts createDownloader` |
+| Only with Piper | A machine without Piper downloads no voice. | `download.ts createDownloader` |
 
 ## Known gaps
 

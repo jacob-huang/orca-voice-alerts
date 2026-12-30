@@ -152,7 +152,7 @@
       {
         "key": "voice",
         "title": "Voice",
-        "description": "All but the last are Piper voices, with their quality. If the chosen Piper voice is not installed on this machine, the system voice speaks.",
+        "description": "All but the last are Piper voices, with their quality. The system voice speaks until the chosen Piper voice is on this machine.",
         "type": "string",
         "enum": [
           "ryan",
@@ -177,9 +177,16 @@
         "default": "ryan"
       },
       {
+        "key": "installPiper",
+        "title": "Install Piper",
+        "description": "When Piper is not on this machine, the plugin installs it with Python from the Python package index. The system voice speaks until it is there.",
+        "type": "boolean",
+        "default": true
+      },
+      {
         "key": "downloadVoices",
-        "title": "Download a missing voice",
-        "description": "When the chosen Piper voice is not on this machine, the plugin downloads it from Hugging Face (63 to 129 MB) and checks the files. The system voice speaks until it is there. Off: the plugin never uses the network.",
+        "title": "Download missing voices",
+        "description": "Downloads the Piper voices that this machine lacks from Hugging Face, the chosen one first, and checks the files. All seven are 719 MB.",
         "type": "boolean",
         "default": true
       },

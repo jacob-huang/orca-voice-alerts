@@ -54,7 +54,7 @@ The blue box is the plugin. The grey boxes are outside the plugin. The rounded b
 ## Boundaries
 
 - **Everything except arrows 10 and 11 stays on the machine.** The plugin sends no text and no sound over the network. (code: speaker.ts runnersFor)
-- **Arrow 11 brings files only.** The request holds the address of a voice file, and nothing about the person or the agents. The person can turn it off with the **Download a missing voice** setting. See decision [0018](../decisions/0018-download-the-chosen-voice.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
+- **Arrow 11 brings files only.** The request holds the address of a voice file, and nothing about the person or the agents. The person can turn it off with the **Download missing voices** setting. The plugin also installs Piper from the Python package index, when the machine lacks it. See decisions [0019](../decisions/0019-install-piper-and-the-voices.md) and [0018](../decisions/0018-download-the-chosen-voice.md). (code: download.ts downloadFile; worker.ts start fetchMissing)
 - **Orca owns the plugin's life.** Orca starts the plugin, stops it, and gives it settings. The approved capabilities control what Orca gives the plugin. See [Orca integration](../3-technical/02-orca-integration.md).
 - **The plugin also has the person's own access.** It is a [trusted worker](../glossary.md#trusted-worker), so it can read files and start programs. It reads Orca's status store and starts the voices this way. See [Privacy and safety](../2-logical/05-privacy-and-safety.md).
 - **The status store is outside the plugin's control.** It can change in any Orca release. See [Status store](../3-technical/03-status-store.md).

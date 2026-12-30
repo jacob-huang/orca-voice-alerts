@@ -66,6 +66,8 @@ No clone is needed: Orca keeps its own copy of the plugin.
 
 ## 4. Install Piper and the voices
 
+**The plugin does this step itself** after step 5, when **Install Piper** and **Download missing voices** are on. Do it by hand only when that fails, or when either is off. Without this step, check that `python3` is there, and wait in step 6 until the status bar shows **Voice on**.
+
 The plugin looks in exactly these paths. Ryan is the voice it uses by default. The others are the other choices of the **Voice** setting; leave them out to save about 570 MB. If the person then chooses one of them, the plugin downloads that voice itself, from version 0.5.6. See [Voices that the plugin downloads](#voices-that-the-plugin-downloads).
 
 **Turn off onnxruntime's telemetry first.** Piper runs its voices on onnxruntime. Its builds (1.31.1 and 1.32.0 seen, and likely others) queue a Microsoft telemetry event each time Piper or its downloader starts, with a device id, the program's path (which holds the user name), the CPU and the OS, to send to `mobile.events.data.microsoft.com`. The switch `ORT_DISABLE_TELEMETRY=1` stops it. The plugin sets it on every Piper run from version 0.5.3. Make it this machine's default, so that the commands below and any other use of Piper are covered too:
@@ -217,14 +219,13 @@ To update right away, which also shows the approval a held update needs:
 orca plugin update jacob-huang.voice-alerts --json
 ```
 
-### Voices that the plugin downloads
+### Piper and the voices that the plugin installs
 
-From version 0.5.6 the plugin downloads the chosen Piper voice when this machine does not have it. Nothing needs to be run by hand. The person chooses the voice in Settings, and the status bar shows **Voice downloading** and then **Voice on**. The system voice speaks during the download. The log has `downloading the voice <model>` and then `voice downloaded: <model>`.
+At the first agent event or command, the plugin installs Piper if the machine does not have it, and then downloads each voice that is absent, the chosen one first. The log has `installing Piper`, `Piper installed`, then `downloading the voice <model>` and `voice downloaded: <model>`.
 
-- The plugin downloads only the chosen voice, from Hugging Face, 63 to 129 MB. It has the address at a fixed revision, the size and the SHA-256 of each file, and it deletes a file that differs.
-- It downloads nothing on a machine without Piper, and nothing while **Download a missing voice** is off. After you install Piper, the download starts at the next alert, test phrase or setting change. Version 0.5.6 needs `orca plugin restart jacob-huang.voice-alerts --json` first.
-- If the download fails, the status bar shows **Voice missing**. Its tooltip and the log line `voice download failed` say why. The plugin tries again at a later alert, after 10 minutes or more. After a file that was not the checked one, it tries again only when its worker starts again.
-- The update to 0.5.6 waits for approval, because it has a new setting. **Tell the person** that from this version the plugin uses the network to download a chosen voice, and that the setting turns this off.
+- A failed install shows **Voice missing**, and the log line `Piper install failed` says why. `Python 3 is not installed`: install Python. An error from `venv` on Debian or Ubuntu: install `python3-venv`. The plugin tries again at an alert 10 minutes later or more.
+- It deletes a voice file that differs from the checked one, and it never replaces a file that is on the machine.
+- **Tell the person** that the plugin downloads Piper and 719 MB of voices, and that two settings turn this off.
 
 ### Voices added by a release, by hand
 
